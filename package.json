@@ -1,6 +1,6 @@
 {
   "name": "lumn",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "type": "module",
   "author": "PGOMP",
@@ -8,7 +8,7 @@
     "type": "git",
     "url": "https://github.com/PGOMP/Lumn.git"
   },
-  "description": "Lumn — 多模式氛围音乐播放器与沉浸式歌词舞台（支持 Windows 后台探测、本地播放与平台直连接口预留）",
+  "description": "Desktop music player and synced lyric display for Windows",
   "main": "desktop/main.cjs",
   "scripts": {
     "app": "node scripts/start-app.mjs",
@@ -56,11 +56,20 @@
     },
     "nsis": {
       "oneClick": false,
-      "perMachine": false,
+      "perMachine": true,
+      "allowElevation": true,
       "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
+      "createDesktopShortcut": "always",
       "createStartMenuShortcut": true,
+      "menuCategory": false,
       "shortcutName": "Lumn",
+      "uninstallDisplayName": "Lumn",
+      "runAfterFinish": true,
+      "installerLanguages": [
+        "zh_CN",
+        "zh_TW",
+        "en_US"
+      ],
       "installerIcon": "assets/branding/lumn-icon.ico",
       "uninstallerIcon": "assets/branding/lumn-icon.ico",
       "installerHeaderIcon": "assets/branding/lumn-icon.ico",

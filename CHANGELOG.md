@@ -1,28 +1,25 @@
 # Changelog
 
+## v1.0.2 (2026-12-28)
+
+### 安装体验与文档
+- 调整 NSIS 安装包为标准 Windows 目录打包模式：默认安装至 `C:\Program Files\Lumn\`，选择其他盘符或目录时自动创建 `Lumn` 子文件夹（类似常规软件与 Steam 安装方式）。
+- 安装向导新增简体中文、繁體中文、English 三语支持（随系统语言自动切换）。
+- 补充 `README.md`（简体中文）、`README.zh-TW.md`（繁體中文）、`README.en.md`（English）三语说明、Steam 格式系统要求、优化后的安装指引与按版本号归档的 `releases/` 目录。
+- 精简仓库简介与发布说明文案。
+
 ## v1.0.1 (2026-12-28)
 
-### 导出格式与母带级音频大修
-- **彻底告别 WebM 兼容痛点**：集成 `ffmpeg-static` 与全新 `server/services/clipExportService.mjs`，所有导出短片自动经 FFmpeg 封装为全平台兼容的 **`.mp4`（H.264 High Level 4.2 + `yuv420p bt709` + `+faststart` + `AAC-LC 320kbps 48kHz 立体声`）**，不再出现 `Duration: N/A` 或剪辑软件/手机无法读取的问题。
-- **新增 `.mov` 母带无损选项**：在导出参数中可选 **MOV 母带**（`H.264 High` + 未压缩 **`PCM 24-bit 48kHz` 立体声**，`2304 kbps`），供 Premiere Pro / DaVinci Resolve / Final Cut / 剪映无损精修。
-- **彻底修复低频 Bass 丢失、声音发轻与失真问题**：
-  - 新增纯 Win32 **WASAPI Loopback 32-bit 浮点原声直录引擎**（`scripts/wasapi-record.ps1`，`3072 kbps` 立体声 WAV），绕过 Chromium `getDisplayMedia` 通话降噪/低切滤波器、实时 `GainNode` 掉帧与 Opus 预压失真。
-  - **本地曲库直切原文件**：模式 C 导出短片时直接用 FFmpeg 从磁盘原音频文件精准截取，零采集损耗。
-  - **离线平滑淡入淡出 + 线性响度补足**：默认开启「响度补足与低频保真」，用纯线性增益 + 透明防破音限幅器将偏轻录音提亮至饱满重量感（实测 `42Hz` 超低音相对中频偏差仅 `0.03 dB`，零削波）。
+### 视频导出与音频录制
+- 内置 `ffmpeg-static` 与 `server/services/clipExportService.mjs`，默认导出通用 **`.mp4`（H.264 High Level 4.2 + `yuv420p bt709` + `+faststart` + AAC-LC 320 kbps 48 kHz 立体声）**，写入完整时长与寻址索引。
+- 新增可选 **`.mov`（H.264 High + 未压缩 PCM 24-bit 48 kHz 立体声）**。
+- 新增 Win32 WASAPI 32-bit 浮点原声直录（`scripts/wasapi-record.ps1`），绕过浏览器语音降噪与低频衰减；本地曲库导出直接从原文件截取音频。
+- 新增离线淡入淡出与可选线性响度补偿（实测 `42 Hz` 相对中频偏差仅 `0.03 dB`，零削波）。
 
 ## v1.0.0 (2026-12-28)
 
-### 品牌与分发
-- 项目正式定名为 **Lumn**，版本号定为 **v1.0.0**。
-- 全新设计无文字极简黑曜石声波光环图标（`assets/branding/lumn-icon.ico` / `.png`）。
-- 切换为标准 **Windows NSIS 安装向导**（`Lumn-Setup-1.0.0.exe`），支持自定义安装目录、桌面快捷方式与开始菜单入口。
-- 新增 **内置 GitHub Release 版本更新检测器**：启动后自动静默检查 `PGOMP/Lumn`，发现新版本弹出毛玻璃更新提示窗口（含版本号跳转、更新日志、安装包大小、一键下载与忽略此版本）；控制中心底部提供手动 **「检查更新」** 按钮。
-
-### 核心功能（初版集成）
-- **三模音源架构**：Windows SMTC 后台媒体探测（自动抓取 Spotify / 浏览器等）+ 本地独立音频播放器（支持 `.lrc` 与真实 FFT 频谱）+ 主流平台接口预留中心 + 内置 WebAudio 示例音轨。
-- **连续相位 rAF 海浪歌词引擎**：`waveEngine.js` 60/120fps 直写 DOM、双谐波涌浪与斜率倾角、Emoji 位图防抖、未揭示模糊词保持静止。
-- **智能乐段导演系统**：3 分钟整曲记忆包络 + 1.5s 乐句平滑 + 1.6s 驻留防抖状态机，稳定识别 `舒缓主歌 / 情绪推进 / 副歌高潮`，灯光强对比与海浪柔呼吸解耦。
-- **沉浸舞台与光效**：极光 / 丝绸 / 纯黑剧场 (`Obsidian`) / 纯净四档背景，高精度 Canvas 光团环游边框、三套音乐随动闪光与 React Bits `RippleDistortion` 水波折射。
-- **歌词排版与装饰库**：多语言智能断句引擎、307 条去重 Windows 安全 Emoji / 矢量图标装饰库、苹果笔记风格歌词短片录制导出（支持淡入淡出）。
-- **桌面形态**：无缝窗口化 / 窗口化 / 全屏化 (`F11`) / 透明圆角迷你悬浮条 / 桌面悬浮纯歌词（含丝绸海浪、镜面频谱与全局 `Ctrl+Shift+L` 鼠标穿透锁）。
-- **四层防崩溃与自动恢复**：React ErrorBoundary + 后端未捕获异常护盾 + 进程看门狗 + 滚动运行日志。
+### 初始发布
+- 项目正式命名为 **Lumn**，版本定为 **v1.0.0**。
+- 设计无文字极简声波光环图标（`assets/branding/lumn-icon.ico` / `.png`）。
+- 切换为 Windows NSIS 安装向导分发，内置 GitHub Release 版本更新检测与弹窗提醒。
+- 包含功能：Windows SMTC 后台同步、本地音频与 `.lrc` 播放、多模式歌词显示与连续相位海浪动画、307 条关键词图标与 Emoji 装饰、动态光效调节、桌面悬浮歌词（`Ctrl+Shift+L`）、迷你悬浮条与歌词短片导出。
