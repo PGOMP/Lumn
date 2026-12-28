@@ -9,6 +9,7 @@ import { SmtcService } from './services/smtcService.mjs';
 import { LyricsService } from './services/lyricsService.mjs';
 import { ArtworkService } from './services/artworkService.mjs';
 import { LocalLibraryService } from './services/localLibraryService.mjs';
+import { ClipExportService } from './services/clipExportService.mjs';
 import { getPlatformsWithStatus, getPlatformById } from './services/platformRegistry.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -145,6 +146,7 @@ const smtc = new SmtcService(rootDir);
 const lyrics = new LyricsService(dataDir);
 const artwork = new ArtworkService(dataDir);
 const localLib = new LocalLibraryService(dataDir);
+const clipExport = new ClipExportService(rootDir, dataDir);
 
 const sseClients = new Set();
 
@@ -382,32 +384,72 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, ...result });
     }
 
-    // Exported lyric clip videos saved strictly into exports/
-    if (pathname === '/api/clips/save' && req.method === 'POST') {
-      const rawName = path.basename(String(url.searchParams.get('filename') || 'pg-clip.mp4'));
-      const safeExt = /\.(mp4|webm)$/i.test(rawName) ? path.extname(rawName).toLowerCase() : '.mp4';
-      const base = rawName.replace(/\.(mp4|webm)$/i, '').replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').trim().slice(0, 90) || 'pg-clip';
-      const finalName = `${base}${safeExt}`;
-      const exportsDir = path.join(dataDir, 'exports');
-      await fsp.mkdir(exportsDir, { recursive: true });
-      const targetPath = path.join(exportsDir, finalName);
+    // Clip exporter capabilities & native Win32 WASAPI 32-bit float loopback recording
+    if (pathname === '/api/clips/capabilities' && req.method === 'GET') {
+      return sendJson(res, 200, clipExport.getCapabilities());
+    }
 
-      const MAX_BYTES = 200 * 1024 * 1024;
+    if (pathname === '/api/clips/audio-start' && req.method === 'POST') {
+      const body = await readJsonBody(req).catch(() => ({}));
+      const resCap = await clipExport.startAudioCapture({ maxSeconds: body.maxSeconds || 90 });
+      return sendJson(res, resCap.ok ? 200 : 500, resCap);
+    }
+
+    if (pathname === '/api/clips/audio-stop' && req.method === 'POST') {
+      const body = await readJsonBody(req).catch(() => ({}));
+      const resStop = await clipExport.stopAudioCapture(String(body.id || ''));
+      return sendJson(res, resStop.ok ? 200 : 404, resStop);
+    }
+
+    // Exported lyric clip videos: transcode/mux cleanly via ffmpeg into universal MP4 (H.264 High + AAC 320k) or MOV (PCM 24-bit)
+    if (pathname === '/api/clips/save' && req.method === 'POST') {
+      const rawName = path.basename(String(url.searchParams.get('filename') || 'Lumn-clip.mp4'));
+      const reqCodec = String(url.searchParams.get('codec') || '').toLowerCase();
+      const targetCodec = ['mp4', 'mov', 'webm'].includes(reqCodec)
+        ? reqCodec
+        : /\.mov$/i.test(rawName)
+          ? 'mov'
+          : /\.webm$/i.test(rawName)
+            ? 'webm'
+            : 'mp4';
+      const fps = Number.parseInt(url.searchParams.get('fps') || '60', 10) || 60;
+      const includeAudio = url.searchParams.get('includeAudio') !== '0';
+      const normalizeAudio = url.searchParams.get('normalize') !== '0';
+      const fadeInSec = Math.max(0, Math.min(5, Number.parseFloat(url.searchParams.get('fadeInSec') || '0') || 0));
+      const fadeOutSec = Math.max(0, Math.min(5, Number.parseFloat(url.searchParams.get('fadeOutSec') || '0') || 0));
+      const durationSec = Math.max(0, Number.parseFloat(url.searchParams.get('durationSec') || '0') || 0);
+      const audioSessionId = String(url.searchParams.get('audioSessionId') || '');
+      const localFile = String(url.searchParams.get('localFile') || '');
+      const localStartSec = Math.max(0, Number.parseFloat(url.searchParams.get('localStartSec') || '0') || 0);
+      const rawExt = path.extname(rawName).toLowerCase() || '.webm';
+      const base =
+        rawName
+          .replace(/\.(mp4|mov|webm)$/i, '')
+          .replace(/[<>:"/\\|?*\x00-\x1f]/g, '_')
+          .trim()
+          .slice(0, 90) || 'Lumn-clip';
+
+      const exportsDir = path.join(dataDir, 'exports');
+      const tmpDir = path.join(exportsDir, '.tmp');
+      await fsp.mkdir(tmpDir, { recursive: true });
+      const rawTempPath = path.join(tmpDir, `raw-${Date.now()}-${Math.random().toString(16).slice(2, 8)}${rawExt}`);
+
+      const MAX_BYTES = 350 * 1024 * 1024;
       let totalBytes = 0;
-      const ws = fs.createWriteStream(targetPath);
+      const ws = fs.createWriteStream(rawTempPath);
       await new Promise((resolve, reject) => {
         let settled = false;
         const fail = (err) => {
           if (settled) return;
           settled = true;
           ws.destroy();
-          fsp.unlink(targetPath).catch(() => {});
+          fsp.unlink(rawTempPath).catch(() => {});
           reject(err);
         };
         req.on('data', (chunk) => {
           totalBytes += chunk.length;
           if (totalBytes > MAX_BYTES) {
-            fail(new Error('短片文件超过 200MB 上限'));
+            fail(new Error('短片原始流超过 350MB 上限'));
           }
         });
         req.on('error', fail);
@@ -421,11 +463,69 @@ const server = http.createServer(async (req, res) => {
         req.pipe(ws);
       });
 
+      const finalCodec = clipExport.hasFfmpeg() ? targetCodec : rawExt === '.mp4' ? 'mp4' : 'webm';
+      const finalName = `${base}.${finalCodec}`;
+      const targetPath = path.join(exportsDir, finalName);
+
+      // Select highest-fidelity audio source: 1) Original local disk file -> 2) Raw Win32 WASAPI 32-bit float WAV -> 3) Uploaded track
+      let externalAudioPath = null;
+      let externalAudioStart = 0;
+      let audioSourceLabel = 'browser-track';
+
+      if (includeAudio && localFile) {
+        const safeLocal = path.basename(decodeURIComponent(localFile));
+        const candidate = path.join(dataDir, 'assets', 'local-music', safeLocal);
+        if (candidate.startsWith(path.join(dataDir, 'assets', 'local-music')) && fs.existsSync(candidate)) {
+          externalAudioPath = candidate;
+          externalAudioStart = localStartSec;
+          audioSourceLabel = 'local-original';
+        }
+      }
+      if (includeAudio && !externalAudioPath && audioSessionId) {
+        const sess = clipExport.sessions.get(audioSessionId);
+        if (sess && fs.existsSync(sess.wavPath)) {
+          await clipExport.stopAudioCapture(audioSessionId);
+          externalAudioPath = sess.wavPath;
+          audioSourceLabel = 'wasapi-32f';
+        }
+      }
+
+      try {
+        if (clipExport.hasFfmpeg()) {
+          await clipExport.transcodeClip({
+            rawVideoPath: rawTempPath,
+            outputPath: targetPath,
+            codec: finalCodec,
+            fps,
+            audioPath: externalAudioPath,
+            audioStartSec: externalAudioStart,
+            durationSec,
+            includeAudio,
+            fadeInSec,
+            fadeOutSec,
+            normalizeAudio,
+            videoHasAudio: true,
+            hasExternalAudio: Boolean(externalAudioPath),
+          });
+          await fsp.unlink(rawTempPath).catch(() => {});
+        } else {
+          await fsp.rename(rawTempPath, targetPath);
+        }
+      } finally {
+        if (audioSessionId) {
+          await clipExport.cleanupSession(audioSessionId);
+        }
+        await fsp.unlink(rawTempPath).catch(() => {});
+      }
+
+      const finalSize = fs.existsSync(targetPath) ? (await fsp.stat(targetPath)).size : totalBytes;
       return sendJson(res, 200, {
         ok: true,
         filename: finalName,
+        codec: finalCodec,
+        audioSource: audioSourceLabel,
         filePath: targetPath,
-        size: totalBytes,
+        size: finalSize,
       });
     }
 
@@ -460,7 +560,7 @@ const server = http.createServer(async (req, res) => {
       const files = await fsp.readdir(exportsDir);
       const items = [];
       for (const name of files) {
-        if (!/\.(mp4|webm)$/i.test(name)) continue;
+        if (!/\.(mp4|mov|webm)$/i.test(name)) continue;
         const st = await fsp.stat(path.join(exportsDir, name)).catch(() => null);
         if (st && st.isFile()) {
           items.push({ filename: name, size: st.size, updatedAt: st.mtimeMs });

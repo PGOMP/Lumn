@@ -1132,7 +1132,7 @@ export default function SettingsDrawer({
                   <div className="flex items-center gap-1.5 text-[11px] font-semibold text-white/90">
                     <span>{updater?.appInfo?.name || 'Lumn'}</span>
                     <span className="font-mono text-[10px] font-normal text-white/50">
-                      v{updater?.appInfo?.version || '1.0.0'}
+                      v{updater?.appInfo?.version || '1.0.1'}
                     </span>
                     {updater?.status === 'available' && (
                       <button

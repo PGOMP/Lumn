@@ -80,14 +80,15 @@ export const DEFAULT_SETTINGS = {
   autoImmersiveSeconds: 0, // 0 = off, else e.g. 60 / 120 / 300
   exitImmersiveOnMouseMove: false, // false = mouse reveals subtle controls; ESC/button exits
   skipImmersiveLockTip: false, // true = lock immediately without showing double-Esc modal
-  // Lyric clip export defaults
-  clipCodec: 'mp4', // 'mp4' (H.264 High L4.2) | 'webm' (VP9 dark-gradient crisp)
+  // Lyric clip export defaults (universal H.264 High MP4 + WASAPI 32-bit float -> AAC 320k)
+  clipCodec: 'mp4', // 'mp4' (H.264 High + AAC 320k) | 'mov' (H.264 High + PCM 24-bit) | 'webm' (VP9 + Opus 256k)
   clipFps: 60, // 30 | 60
-  clipBitrateMbps: 16, // 12 | 16 | 24
+  clipBitrateMbps: 24, // 16 | 24 | 32 (raw capture ceiling before ffmpeg x264 master)
   clipFadeInSec: 0.8, // 0 .. 3.0
   clipFadeOutSec: 1.2, // 0 .. 3.5
   clipPadStartSec: 0.4, // 0 .. 2.0
   clipPadEndSec: 0.8, // 0 .. 3.0
+  clipNormalizeAudio: true, // linear flat-EQ loudness boost (-14.5 dB mean + -1 dBTP safety limiter)
   clipAutoSeekOnSelect: true, // 点选歌词时立即跳转播放到那一秒方便试听
   // Playback source preference
   sourceMode: 'auto', // 'auto' (B优先，无歌曲则示例) | 'smtc' (B) | 'local' (C) | 'demo'

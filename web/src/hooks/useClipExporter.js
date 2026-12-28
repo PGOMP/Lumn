@@ -1,33 +1,36 @@
 import { useCallback, useRef, useState } from 'react';
 
-const MP4_HIGH_MIMES = [
-  { mime: 'video/mp4;codecs=avc1.64002A,mp4a.40.2', ext: 'mp4', label: 'MP4 High' },
-  { mime: 'video/mp4;codecs=avc1.640028,mp4a.40.2', ext: 'mp4', label: 'MP4 High' },
-  { mime: 'video/mp4;codecs=avc1.4D002A,mp4a.40.2', ext: 'mp4', label: 'MP4 Main' },
-  { mime: 'video/mp4;codecs=avc1.4D0028,mp4a.40.2', ext: 'mp4', label: 'MP4 Main' },
-  { mime: 'video/mp4;codecs=avc1,opus', ext: 'mp4', label: 'MP4' },
-  { mime: 'video/mp4', ext: 'mp4', label: 'MP4' },
+const CAPTURE_VIDEO_MIMES = [
+  { mime: 'video/webm;codecs=vp9', ext: 'webm' },
+  { mime: 'video/webm;codecs=vp8', ext: 'webm' },
+  { mime: 'video/mp4;codecs=avc1.64002A', ext: 'mp4' },
+  { mime: 'video/webm', ext: 'webm' },
 ];
 
-const WEBM_VP9_MIMES = [
-  { mime: 'video/webm;codecs=vp9,opus', ext: 'webm', label: 'WebM VP9' },
-  { mime: 'video/webm;codecs=vp8,opus', ext: 'webm', label: 'WebM VP8' },
-  { mime: 'video/webm', ext: 'webm', label: 'WebM' },
+const CAPTURE_AV_MIMES = [
+  { mime: 'video/webm;codecs=vp9,opus', ext: 'webm' },
+  { mime: 'video/mp4;codecs=avc1.64002A,mp4a.40.2', ext: 'mp4' },
+  { mime: 'video/webm;codecs=vp8,opus', ext: 'webm' },
+  { mime: 'video/webm', ext: 'webm' },
 ];
 
 export function resolveClipFormat(preferred = 'mp4') {
-  const ordered = preferred === 'webm' ? [...WEBM_VP9_MIMES, ...MP4_HIGH_MIMES] : [...MP4_HIGH_MIMES, ...WEBM_VP9_MIMES];
-  if (typeof MediaRecorder === 'undefined') {
-    return { mime: '', ext: 'webm', label: 'WebM' };
-  }
-  for (const item of ordered) {
+  if (preferred === 'mov') return { ext: 'mov', codec: 'mov', label: 'MOV 母带' };
+  if (preferred === 'webm') return { ext: 'webm', codec: 'webm', label: 'WebM VP9' };
+  return { ext: 'mp4', codec: 'mp4', label: 'MP4 通用' };
+}
+
+function pickCaptureMime(videoOnly = true) {
+  if (typeof MediaRecorder === 'undefined') return { mime: '', ext: 'webm' };
+  const list = videoOnly ? CAPTURE_VIDEO_MIMES : CAPTURE_AV_MIMES;
+  for (const item of list) {
     try {
       if (MediaRecorder.isTypeSupported(item.mime)) return item;
     } catch {
       // continue
     }
   }
-  return { mime: '', ext: 'webm', label: 'WebM' };
+  return { mime: '', ext: 'webm' };
 }
 
 function formatTag(ms = 0) {
@@ -38,11 +41,13 @@ function formatTag(ms = 0) {
 }
 
 /**
- * Studio-grade live stage recorder:
- *  - Uses H.264 High Profile Level 4.2 (1080p60) or VP9 (clean dark gradients, zero Baseline L3.0 macroblocking)
- *  - Raw 48kHz stereo music capture with ALL Chromium voice-call DSP disabled
- *  - Synchronized visual + audio GainNode fade-in / fade-out burned cleanly into the exported clip
- *  - Never disrupts the user's speakers or visualizer loopback stream
+ * Studio-grade clip exporter:
+ *  - Mode C (local file): slices the ORIGINAL audio file on disk directly via ffmpeg (0% capture loss).
+ *  - Mode B (Spotify/YouTube) & Demo on Windows: captures raw 32-bit float 48kHz stereo PCM
+ *    straight from Windows WASAPI loopback (bypasses Chromium voice-call DSP, high-pass filter, and Opus!).
+ *  - Backend ffmpeg transcodes/muxes into universal H.264 High Level 4.2 bt709 +faststart:
+ *      MP4 (AAC-LC 320kbps 48kHz stereo) | MOV (uncompressed PCM 24-bit 48kHz) | WebM VP9 (Opus 256k)
+ *    with offline click-free qsin fade-in/fade-out and bass-preserving linear loudness boost.
  */
 export function useClipExporter({
   engine,
@@ -61,8 +66,8 @@ export function useClipExporter({
   const startedAtRef = useRef(0);
   const videoStreamRef = useRef(null);
   const rawClonedAudioRef = useRef(null);
-  const fadeAudioCtxRef = useRef(null);
   const extraBrowserStreamRef = useRef(null);
+  const wasapiSessionRef = useRef('');
 
   const cleanupStreams = () => {
     cancelAnimationFrame(fadeRafRef.current);
@@ -78,10 +83,6 @@ export function useClipExporter({
         // ignore
       }
       rawClonedAudioRef.current = null;
-    }
-    if (fadeAudioCtxRef.current) {
-      fadeAudioCtxRef.current.close().catch(() => {});
-      fadeAudioCtxRef.current = null;
     }
     if (extraBrowserStreamRef.current) {
       extraBrowserStreamRef.current.getTracks().forEach((t) => t.stop());
@@ -111,11 +112,12 @@ export function useClipExporter({
       trackTitle = 'Lumn',
       codec = settings.clipCodec || 'mp4',
       fps = settings.clipFps || 60,
-      bitrateMbps = settings.clipBitrateMbps || 16,
+      bitrateMbps = settings.clipBitrateMbps || 24,
       fadeInSec = settings.clipFadeInSec ?? 0.8,
       fadeOutSec = settings.clipFadeOutSec ?? 1.2,
       padStartSec = settings.clipPadStartSec ?? 0.4,
       padEndSec = settings.clipPadEndSec ?? 0.8,
+      normalizeAudio = settings.clipNormalizeAudio !== false,
     }) => {
       if (isRecording || isSaving) return { ok: false, error: '正在录制或保存上一条短片' };
       if (typeof MediaRecorder === 'undefined') {
@@ -124,7 +126,7 @@ export function useClipExporter({
 
       const format = resolveClipFormat(codec);
       const safeFps = fps >= 50 ? 60 : 30;
-      const safeBitrate = Math.max(8, Math.min(32, Number(bitrateMbps) || 16)) * 1_000_000;
+      const safeCaptureBitrate = Math.max(16, Math.min(36, Number(bitrateMbps) || 24)) * 1_000_000;
       const leadStartMs = Math.max(0, Math.round(startMs - Math.max(0, padStartSec) * 1000));
       const clipDurationMs = Math.max(
         2000,
@@ -133,10 +135,34 @@ export function useClipExporter({
       const fadeInMs = Math.min(clipDurationMs * 0.45, Math.max(0, fadeInSec * 1000));
       const fadeOutMs = Math.min(clipDurationMs * 0.45, Math.max(0, fadeOutSec * 1000));
 
-      const desktopApi = typeof window !== 'undefined' ? window.pgDesktop : null;
+      const desktopApi =
+        typeof window !== 'undefined' ? window.lumnDesktop || window.pgDesktop || null : null;
+
+      // Probe backend capabilities (ffmpeg + native Win32 WASAPI 32-bit float loopback)
+      let caps = { ffmpeg: false, wasapiLoopback: false };
+      if (engine.serverOnline) {
+        try {
+          const capResp = await fetch('/api/clips/capabilities');
+          if (capResp.ok) caps = await capResp.json();
+        } catch {
+          // fallback silently
+        }
+      }
+
+      // Check whether Mode C local file exists directly on disk (0% capture loss!)
+      const localFileName =
+        includeAudio && engine.effectiveSource === 'local' && engine.track?.fileName
+          ? engine.track.fileName
+          : '';
+      const useLocalOriginalAudio = Boolean(includeAudio && caps.ffmpeg && localFileName);
+      const tryWasapiAudio = Boolean(
+        includeAudio && caps.ffmpeg && caps.wasapiLoopback && !useLocalOriginalAudio
+      );
 
       let combinedStream = null;
-      let rawAudioTrack = null;
+      let fallbackBrowserAudioTrack = null;
+      wasapiSessionRef.current = '';
+
       try {
         if (desktopApi?.isDesktop && desktopApi.getSelfCaptureId) {
           const selfId = await desktopApi.getSelfCaptureId();
@@ -154,21 +180,21 @@ export function useClipExporter({
             },
           });
           videoStreamRef.current = vStream;
+          combinedStream = new MediaStream(vStream.getVideoTracks());
 
-          if (includeAudio) {
+          if (includeAudio && !useLocalOriginalAudio && !tryWasapiAudio) {
             const audioRes = await engine.getClipAudioTrack();
             if (audioRes?.track) {
-              rawAudioTrack = audioRes.track;
-              rawClonedAudioRef.current = rawAudioTrack;
+              fallbackBrowserAudioTrack = audioRes.track;
+              rawClonedAudioRef.current = fallbackBrowserAudioTrack;
             }
           }
-
-          combinedStream = new MediaStream(vStream.getVideoTracks());
         } else {
-          // Browser preview fallback: explicitly disable voice DSP for crisp music audio
+          // Browser mode: capture video cleanly (skip display audio if WASAPI/local-original handles lossless audio!)
+          const needBrowserAudio = includeAudio && !useLocalOriginalAudio && !tryWasapiAudio;
           const disp = await navigator.mediaDevices.getDisplayMedia({
             video: { frameRate: { ideal: safeFps, max: safeFps } },
-            audio: includeAudio
+            audio: needBrowserAudio
               ? {
                   echoCancellation: false,
                   noiseSuppression: false,
@@ -179,7 +205,7 @@ export function useClipExporter({
               : false,
           });
           extraBrowserStreamRef.current = disp;
-          rawAudioTrack = includeAudio ? disp.getAudioTracks()[0] || null : null;
+          fallbackBrowserAudioTrack = needBrowserAudio ? disp.getAudioTracks()[0] || null : null;
           combinedStream = new MediaStream(disp.getVideoTracks());
         }
       } catch (err) {
@@ -189,7 +215,7 @@ export function useClipExporter({
         return { ok: false, error: msg };
       }
 
-      // Close drawers, switch to pure stage, prime initial black fade overlay if fadeIn > 0
+      // Close drawers, enter clean stage, prepare fade curtain
       prevViewRef.current = settings.viewMode;
       onBeforeRecord?.();
       updateSetting('viewMode', viewMode);
@@ -200,63 +226,60 @@ export function useClipExporter({
       if (!engine.isPlaying) {
         await engine.togglePlay();
       }
-      // Wait for seek buffer & stage transition before starting frame capture
       await new Promise((r) => setTimeout(r, 420));
 
-      // Attach stereo raw audio (optionally routed through a dedicated GainNode for click-free fade-in/fade-out!)
-      if (rawAudioTrack && includeAudio) {
-        if (fadeInMs > 0 || fadeOutMs > 0) {
-          try {
-            const AudioCtx = window.AudioContext || window.webkitAudioContext;
-            const aCtx = new AudioCtx({ sampleRate: 48000, latencyHint: 'interactive' });
-            if (aCtx.state === 'suspended') await aCtx.resume().catch(() => {});
-            const src = aCtx.createMediaStreamSource(new MediaStream([rawAudioTrack]));
-            const gain = aCtx.createGain();
-            const dest = aCtx.createMediaStreamDestination();
-            src.connect(gain);
-            gain.connect(dest);
-
-            const t0 = aCtx.currentTime;
-            const totalS = clipDurationMs / 1000;
-            const inS = fadeInMs / 1000;
-            const outS = fadeOutMs / 1000;
-            if (inS > 0.02) {
-              gain.gain.setValueAtTime(0.0001, t0);
-              gain.gain.linearRampToValueAtTime(1.0, t0 + inS);
-            } else {
-              gain.gain.setValueAtTime(1.0, t0);
+      // Start lossless native Win32 WASAPI 32-bit float loopback BEFORE MediaRecorder starts
+      let usingWasapi = false;
+      if (tryWasapiAudio) {
+        try {
+          const capStart = await fetch('/api/clips/audio-start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ maxSeconds: Math.ceil(clipDurationMs / 1000) + 12 }),
+          });
+          if (capStart.ok) {
+            const started = await capStart.json();
+            if (started?.ok && started.id) {
+              wasapiSessionRef.current = started.id;
+              usingWasapi = true;
             }
-            if (outS > 0.02) {
-              const outStart = Math.max(t0 + inS + 0.05, t0 + totalS - outS);
-              gain.gain.setValueAtTime(1.0, outStart);
-              gain.gain.linearRampToValueAtTime(0.0001, t0 + totalS);
-            }
-            fadeAudioCtxRef.current = aCtx;
-            dest.stream.getAudioTracks().forEach((t) => combinedStream.addTrack(t));
-          } catch {
-            combinedStream.addTrack(rawAudioTrack);
           }
-        } else {
-          combinedStream.addTrack(rawAudioTrack);
+        } catch {
+          usingWasapi = false;
         }
       }
 
+      // Only attach browser audio track if neither local-original nor native WASAPI is active
+      if (!useLocalOriginalAudio && !usingWasapi && fallbackBrowserAudioTrack) {
+        combinedStream.addTrack(fallbackBrowserAudioTrack);
+      } else if (!useLocalOriginalAudio && !usingWasapi && includeAudio) {
+        const audioRes = await engine.getClipAudioTrack().catch(() => null);
+        if (audioRes?.track) {
+          rawClonedAudioRef.current = audioRes.track;
+          combinedStream.addTrack(audioRes.track);
+        }
+      }
+
+      const videoOnly = combinedStream.getAudioTracks().length === 0;
+      const capMime = pickCaptureMime(videoOnly);
       const chunks = [];
       let recorder;
       try {
-        recorder = format.mime
+        recorder = capMime.mime
           ? new MediaRecorder(combinedStream, {
-              mimeType: format.mime,
-              videoBitsPerSecond: safeBitrate,
-              audioBitsPerSecond: 320_000,
+              mimeType: capMime.mime,
+              videoBitsPerSecond: safeCaptureBitrate,
+              ...(videoOnly ? {} : { audioBitsPerSecond: 510_000 }),
             })
           : new MediaRecorder(combinedStream, {
-              videoBitsPerSecond: safeBitrate,
-              audioBitsPerSecond: 320_000,
+              videoBitsPerSecond: safeCaptureBitrate,
+              ...(videoOnly ? {} : { audioBitsPerSecond: 510_000 }),
             });
       } catch {
         recorder = new MediaRecorder(combinedStream);
       }
+
+      const captureStartPosSec = Math.max(0, (engine.positionMs || leadStartMs) / 1000);
       recorderRef.current = recorder;
       startedAtRef.current = Date.now();
 
@@ -267,6 +290,14 @@ export function useClipExporter({
       recorder.onerror = () => {
         clearTimeout(stopTimerRef.current);
         cleanupStreams();
+        if (wasapiSessionRef.current) {
+          fetch('/api/clips/audio-stop', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: wasapiSessionRef.current }),
+          }).catch(() => {});
+          wasapiSessionRef.current = '';
+        }
         setIsRecording(false);
         setIsSaving(false);
         updateSetting('viewMode', prevViewRef.current);
@@ -275,6 +306,18 @@ export function useClipExporter({
 
       recorder.onstop = async () => {
         clearTimeout(stopTimerRef.current);
+        const sessionId = wasapiSessionRef.current;
+        wasapiSessionRef.current = '';
+
+        // Stop native WASAPI recorder immediately so audio tail matches video end tightly
+        if (sessionId) {
+          await fetch('/api/clips/audio-stop', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: sessionId }),
+          }).catch(() => {});
+        }
+
         cleanupStreams();
         const elapsedMs = Date.now() - startedAtRef.current;
         setIsRecording(false);
@@ -287,23 +330,51 @@ export function useClipExporter({
         }
 
         setIsSaving(true);
+        if (caps.ffmpeg) {
+          onNotify?.({
+            msg: `正在母带封装 ${format.label}（H.264 High + 高保真音轨）…`,
+            duration: 6000,
+          });
+        }
         try {
-          const blob = new Blob(chunks, { type: format.mime || 'video/webm' });
+          const blob = new Blob(chunks, { type: capMime.mime || 'video/webm' });
           const safeTitle = String(trackTitle || 'Lumn')
             .replace(/[<>:"/\\|?*\x00-\x1f\s]+/g, '_')
             .slice(0, 32);
-          const filename = `Lumn_${safeTitle}_${formatTag(startMs)}-${formatTag(endMs)}.${format.ext}`;
+          const rawUploadName = `Lumn_${safeTitle}_${formatTag(startMs)}-${formatTag(endMs)}.${capMime.ext}`;
 
           if (engine.serverOnline) {
-            const resp = await fetch(`/api/clips/save?filename=${encodeURIComponent(filename)}`, {
+            const params = new URLSearchParams({
+              filename: rawUploadName,
+              codec: format.codec,
+              fps: String(safeFps),
+              includeAudio: includeAudio ? '1' : '0',
+              normalize: normalizeAudio ? '1' : '0',
+              fadeInSec: (fadeInMs / 1000).toFixed(2),
+              fadeOutSec: (fadeOutMs / 1000).toFixed(2),
+              durationSec: (elapsedMs / 1000).toFixed(2),
+            });
+            if (sessionId) params.set('audioSessionId', sessionId);
+            if (useLocalOriginalAudio) {
+              params.set('localFile', localFileName);
+              params.set('localStartSec', captureStartPosSec.toFixed(3));
+            }
+
+            const resp = await fetch(`/api/clips/save?${params.toString()}`, {
               method: 'POST',
               body: blob,
             });
             if (resp.ok) {
               const saved = await resp.json();
+              const audioBadge =
+                saved.audioSource === 'local-original'
+                  ? '本地无损原文件'
+                  : saved.audioSource === 'wasapi-32f'
+                    ? 'WASAPI 32-bit 原声'
+                    : '浏览器音轨';
               onNotify?.({
-                msg: `短片已导出：exports/${saved.filename}`,
-                duration: 7500,
+                msg: `已导出 exports/${saved.filename}（${(saved.codec || format.codec).toUpperCase()} · ${audioBadge}）`,
+                duration: 8000,
                 actionLabel: '打开并定位文件',
                 onAction: () => {
                   if (desktopApi?.openExports) {
@@ -319,17 +390,18 @@ export function useClipExporter({
             }
           }
 
+          // Fallback browser download only if backend server is offline
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = filename;
+          a.download = rawUploadName;
           document.body.appendChild(a);
           a.click();
           document.body.removeChild(a);
           setTimeout(() => URL.revokeObjectURL(url), 5000);
-          onNotify?.({ msg: `短片已下载：${filename}`, duration: 4000 });
+          onNotify?.({ msg: `后端离线，已保存原始流：${rawUploadName}`, duration: 4500 });
         } catch (err) {
-          onNotify?.({ msg: `保存短片失败：${err?.message || '未知错误'}`, duration: 3200 });
+          onNotify?.({ msg: `保存短片失败：${err?.message || '未知错误'}`, duration: 3500 });
         } finally {
           setIsSaving(false);
         }
@@ -340,17 +412,15 @@ export function useClipExporter({
         primaryTrack.addEventListener('ended', stopRecording, { once: true });
       }
 
-      // Smooth visual black fade-in / fade-out envelope synced with audio fade
+      // Smooth visual black fade-in / fade-out curtain synced with ffmpeg offline qsin audio fade
       const startWall = performance.now();
       const tickFade = (now) => {
         const elapsed = now - startWall;
         let op = 0;
         if (fadeInMs > 0 && elapsed < fadeInMs) {
-          const p = elapsed / fadeInMs;
-          op = Math.pow(1 - p, 2.2); // smooth ease-out from black
+          op = Math.pow(1 - elapsed / fadeInMs, 2.2);
         } else if (fadeOutMs > 0 && elapsed > clipDurationMs - fadeOutMs) {
-          const p = Math.min(1, (elapsed - (clipDurationMs - fadeOutMs)) / fadeOutMs);
-          op = Math.pow(p, 1.85); // smooth ease-in to black
+          op = Math.pow(Math.min(1, (elapsed - (clipDurationMs - fadeOutMs)) / fadeOutMs), 1.85);
         }
         setFadeOverlayOpacity(op);
         if (elapsed < clipDurationMs && recorderRef.current?.state === 'recording') {
@@ -370,7 +440,8 @@ export function useClipExporter({
 
   const openExportsFolder = useCallback(
     async (filename = '') => {
-      const desktopApi = typeof window !== 'undefined' ? window.pgDesktop : null;
+      const desktopApi =
+        typeof window !== 'undefined' ? window.lumnDesktop || window.pgDesktop || null : null;
       if (desktopApi?.openExports) {
         await desktopApi.openExports(filename);
         return { ok: true };

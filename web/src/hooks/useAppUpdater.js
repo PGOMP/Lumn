@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 const IGNORED_VER_KEY = 'lumn-ignored-update-version';
-const DEFAULT_VERSION = '1.0.0';
+const DEFAULT_VERSION = '1.0.1';
 const DEFAULT_REPO = 'PGOMP/Lumn';
 const DEFAULT_RELEASES_URL = `https://github.com/${DEFAULT_REPO}/releases`;
 

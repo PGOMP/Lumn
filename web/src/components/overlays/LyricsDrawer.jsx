@@ -55,11 +55,12 @@ export default function LyricsDrawer({
 
   const clipCodec = settings?.clipCodec || 'mp4';
   const clipFps = settings?.clipFps || 60;
-  const clipBitrateMbps = settings?.clipBitrateMbps || 16;
+  const clipBitrateMbps = settings?.clipBitrateMbps || 24;
   const clipFadeInSec = settings?.clipFadeInSec ?? 0.8;
   const clipFadeOutSec = settings?.clipFadeOutSec ?? 1.2;
   const clipPadStartSec = settings?.clipPadStartSec ?? 0.4;
   const clipPadEndSec = settings?.clipPadEndSec ?? 0.8;
+  const clipNormalizeAudio = settings?.clipNormalizeAudio !== false;
   const autoSeek = settings?.clipAutoSeekOnSelect !== false;
 
   useEffect(() => {
@@ -174,6 +175,7 @@ export default function LyricsDrawer({
       fadeOutSec: clipFadeOutSec,
       padStartSec: clipPadStartSec,
       padEndSec: clipPadEndSec,
+      normalizeAudio: clipNormalizeAudio,
     });
   };
 
@@ -575,11 +577,12 @@ export default function LyricsDrawer({
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-2 pt-0.5">
-                          <div className="grid grid-cols-2 gap-1">
+                        <div className="space-y-1.5 pt-0.5">
+                          <div className="grid grid-cols-3 gap-1">
                             {[
-                              { id: 'mp4', label: 'MP4 High' },
-                              { id: 'webm', label: 'VP9 超清' },
+                              { id: 'mp4', label: 'MP4 通用' },
+                              { id: 'mov', label: 'MOV 母带' },
+                              { id: 'webm', label: 'WebM VP9' },
                             ].map((fmt) => (
                               <button
                                 key={fmt.id}
@@ -614,7 +617,7 @@ export default function LyricsDrawer({
                         </div>
 
                         <div className="grid grid-cols-3 gap-1">
-                          {[12, 16, 24].map((mb) => (
+                          {[16, 24, 32].map((mb) => (
                             <button
                               key={mb}
                               type="button"
@@ -625,12 +628,35 @@ export default function LyricsDrawer({
                                   : 'border-white/10 bg-white/[0.03] text-white/60 hover:bg-white/[0.08]'
                               }`}
                             >
-                              {mb} Mbps
+                              采集 {mb}M
                             </button>
                           ))}
                         </div>
-                        <div className="text-[9px] text-white/42">
-                          音频已关闭通话降噪/回声消除，锁定 48kHz 立体声 320kbps 原声抓取；暗场推荐 VP9 或 16–24 Mbps
+
+                        <div className="flex items-center justify-between rounded-xl border border-white/10 bg-black/25 px-2.5 py-1.5">
+                          <div>
+                            <div className="font-medium text-white/85">响度补足与低频保真</div>
+                            <div className="text-[9px] text-white/45">线性提亮至饱满音量（不改低音曲线、防破音）</div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => updateSetting?.('clipNormalizeAudio', !clipNormalizeAudio)}
+                            className={`flex h-4 w-8 shrink-0 items-center rounded-full border p-0.5 transition-colors ${
+                              clipNormalizeAudio
+                                ? 'border-emerald-400/70 bg-emerald-500/75'
+                                : 'border-white/15 bg-white/10'
+                            }`}
+                          >
+                            <span
+                              className={`h-3 w-3 rounded-full bg-white shadow transition-transform ${
+                                clipNormalizeAudio ? 'translate-x-3.5' : 'translate-x-0'
+                              }`}
+                            />
+                          </button>
+                        </div>
+
+                        <div className="text-[9px] leading-relaxed text-white/45">
+                          默认绕过浏览器降噪与低切：本地歌直切原文件；Spotify/浏览器走 Windows WASAPI 32-bit 浮点直录，经 FFmpeg 封装为全平台兼容 MP4（H.264 + AAC 320k）或无损 MOV（PCM 24-bit）
                         </div>
                       </div>
                     </motion.div>
@@ -697,7 +723,7 @@ export default function LyricsDrawer({
                     className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-amber-400 to-indigo-500 text-xs font-semibold text-white shadow-lg transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <Clapperboard className="h-3.5 w-3.5" />
-                    <span>{isExporting ? '录制中…' : '录制并导出'}</span>
+                    <span>{isExporting ? '录制/封装中…' : '录制并导出'}</span>
                   </button>
                 </div>
               </div>

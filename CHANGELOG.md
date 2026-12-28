@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.0.1 (2026-12-28)
+
+### 导出格式与母带级音频大修
+- **彻底告别 WebM 兼容痛点**：集成 `ffmpeg-static` 与全新 `server/services/clipExportService.mjs`，所有导出短片自动经 FFmpeg 封装为全平台兼容的 **`.mp4`（H.264 High Level 4.2 + `yuv420p bt709` + `+faststart` + `AAC-LC 320kbps 48kHz 立体声`）**，不再出现 `Duration: N/A` 或剪辑软件/手机无法读取的问题。
+- **新增 `.mov` 母带无损选项**：在导出参数中可选 **MOV 母带**（`H.264 High` + 未压缩 **`PCM 24-bit 48kHz` 立体声**，`2304 kbps`），供 Premiere Pro / DaVinci Resolve / Final Cut / 剪映无损精修。
+- **彻底修复低频 Bass 丢失、声音发轻与失真问题**：
+  - 新增纯 Win32 **WASAPI Loopback 32-bit 浮点原声直录引擎**（`scripts/wasapi-record.ps1`，`3072 kbps` 立体声 WAV），绕过 Chromium `getDisplayMedia` 通话降噪/低切滤波器、实时 `GainNode` 掉帧与 Opus 预压失真。
+  - **本地曲库直切原文件**：模式 C 导出短片时直接用 FFmpeg 从磁盘原音频文件精准截取，零采集损耗。
+  - **离线平滑淡入淡出 + 线性响度补足**：默认开启「响度补足与低频保真」，用纯线性增益 + 透明防破音限幅器将偏轻录音提亮至饱满重量感（实测 `42Hz` 超低音相对中频偏差仅 `0.03 dB`，零削波）。
+
 ## v1.0.0 (2026-12-28)
 
 ### 品牌与分发

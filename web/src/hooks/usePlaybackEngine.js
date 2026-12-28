@@ -821,6 +821,12 @@ export function usePlaybackEngine({ settings, updateSetting }) {
         artist: currentLocalTrack.artist,
         album: '本地曲库',
         fileBase: currentLocalTrack.fileBase,
+        fileName:
+          currentLocalTrack.filename ||
+          currentLocalTrack.name ||
+          (currentLocalTrack.streamUrl
+            ? decodeURIComponent(currentLocalTrack.streamUrl.split('/').pop() || '')
+            : ''),
         artwork: resolvedArt,
         hasRealArtwork: resolvedArt !== demoArtwork,
         durationMs: localDurMs,
