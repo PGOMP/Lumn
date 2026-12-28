@@ -36,8 +36,9 @@ let desktopLyricsWin = null;
 let desktopLyricsOpen = false;
 let desktopLyricsLocked = false;
 let desktopLyricsPayload = {
-  text: 'Lumn · 桌面悬浮歌词已就绪',
+  text: 'Lumn · 桌面懸浮歌詞已就緒',
   nextText: '',
+  language: 'zh-TW',
   accentColor: '#6f8eff',
   secondaryColor: '#8b5cf6',
   fontColor: '#eef3fc',
@@ -95,8 +96,20 @@ const DEFAULT_STATE = {
   windowMode: 'frameless', // 'frameless' | 'windowed' | 'fullscreen'
   lastNonFullMode: 'frameless',
   alwaysOnTop: false,
+  language: 'zh-TW', // 'zh-TW' | 'zh-CN' | 'en'
   bounds: { width: 1220, height: 800 },
 };
+
+function normalizeLang(lang) {
+  return lang === 'zh-CN' || lang === 'en' || lang === 'zh-TW' ? lang : 'zh-TW';
+}
+
+function trMain(tw, cn, en) {
+  const l = normalizeLang(appState?.language);
+  if (l === 'zh-CN') return cn;
+  if (l === 'en') return en;
+  return tw;
+}
 
 function loadState() {
   try {
@@ -113,6 +126,7 @@ function loadState() {
       windowMode: safeMode,
       lastNonFullMode: safeLast,
       alwaysOnTop: Boolean(parsed?.alwaysOnTop),
+      language: normalizeLang(parsed?.language),
       bounds: { ...DEFAULT_STATE.bounds, ...(parsed?.bounds || {}) },
     };
   } catch (err) {
@@ -688,11 +702,12 @@ function applyWindowMode(nextMode) {
 function rebuildTrayMenu() {
   if (!tray) return;
   const snap = currentWindowSnapshot();
+  tray.setToolTip(`Lumn v${APP_VERSION} · ${trMain('桌面音樂播放器', '桌面音乐播放器', 'Desktop Music Player')}`);
   const menu = Menu.buildFromTemplate([
-    { label: `Lumn v${APP_VERSION} · 氛围音乐舞台`, enabled: false },
+    { label: `Lumn v${APP_VERSION} · ${trMain('桌面音樂播放器', '桌面音乐播放器', 'Desktop Music Player')}`, enabled: false },
     { type: 'separator' },
     {
-      label: '显示 / 置前窗口',
+      label: trMain('顯示 / 置前視窗', '显示 / 置前窗口', 'Show / Focus Window'),
       click: async () => {
         await ensureBackendServer(false);
         if (!mainWindow || mainWindow.isDestroyed()) createWindow();
@@ -704,7 +719,7 @@ function rebuildTrayMenu() {
       },
     },
     {
-      label: '重启并修复服务',
+      label: trMain('重新啟動並修復服務', '重启并修复服务', 'Restart Local Service'),
       click: async () => {
         const ok = await ensureBackendServer(true);
         if (ok && mainWindow && !mainWindow.isDestroyed()) {
@@ -714,18 +729,18 @@ function rebuildTrayMenu() {
       },
     },
     {
-      label: '重置窗口位置到中央',
+      label: trMain('重設視窗位置到中央', '重置窗口位置到中央', 'Center Window'),
       click: () => resetWindowToCenter(),
     },
     {
-      label: '打开导出短片目录',
+      label: trMain('開啟匯出短片目錄', '打开导出短片目录', 'Open Exports Folder'),
       click: () => {
         fs.mkdirSync(EXPORTS_DIR, { recursive: true });
         shell.openPath(EXPORTS_DIR);
       },
     },
     {
-      label: '打开运行日志目录',
+      label: trMain('開啟執行日誌目錄', '打开运行日志目录', 'Open Logs Folder'),
       click: () => {
         fs.mkdirSync(LOG_DIR, { recursive: true });
         shell.openPath(LOG_DIR);
@@ -733,45 +748,45 @@ function rebuildTrayMenu() {
     },
     { type: 'separator' },
     {
-      label: '无缝窗口化',
+      label: trMain('無邊框視窗', '无缝窗口化', 'Frameless Window'),
       type: 'radio',
       checked: snap.windowMode === 'frameless',
       click: () => applyWindowMode('frameless'),
     },
     {
-      label: '窗口化（系统边框）',
+      label: trMain('標準視窗（系統邊框）', '窗口化（系统边框）', 'Standard Window'),
       type: 'radio',
       checked: snap.windowMode === 'windowed',
       click: () => applyWindowMode('windowed'),
     },
     {
-      label: '全屏化 (F11)',
+      label: trMain('全螢幕 (F11)', '全屏化 (F11)', 'Fullscreen (F11)'),
       type: 'radio',
       checked: snap.windowMode === 'fullscreen',
       click: () => applyWindowMode('fullscreen'),
     },
     {
-      label: '桌面迷你悬浮条',
+      label: trMain('桌面迷你懸浮條', '桌面迷你悬浮条', 'Mini Player'),
       type: 'radio',
       checked: snap.windowMode === 'mini',
       click: () => applyWindowMode('mini'),
     },
     { type: 'separator' },
     {
-      label: '显示桌面悬浮纯歌词',
+      label: trMain('顯示桌面懸浮歌詞', '显示桌面悬浮纯歌词', 'Desktop Floating Lyrics'),
       type: 'checkbox',
       checked: desktopLyricsOpen,
       click: () => setDesktopLyricsOpen(),
     },
     {
-      label: '锁定桌面歌词鼠标穿透 (Ctrl+Shift+L)',
+      label: trMain('鎖定桌面歌詞滑鼠穿透 (Ctrl+Shift+L)', '锁定桌面歌词鼠标穿透 (Ctrl+Shift+L)', 'Lock Lyrics Click-Through (Ctrl+Shift+L)'),
       type: 'checkbox',
       checked: desktopLyricsLocked,
       click: () => setDesktopLyricsLocked(!desktopLyricsLocked),
     },
     { type: 'separator' },
     {
-      label: '始终置顶',
+      label: trMain('視窗置頂', '始终置顶', 'Always on Top'),
       type: 'checkbox',
       checked: snap.alwaysOnTop,
       click: () => {
@@ -785,7 +800,7 @@ function rebuildTrayMenu() {
     },
     { type: 'separator' },
     {
-      label: '退出 Lumn',
+      label: trMain('離開 Lumn', '退出 Lumn', 'Quit Lumn'),
       click: () => {
         isQuitting = true;
         app.quit();
@@ -801,7 +816,7 @@ function setupTray() {
     if (!fs.existsSync(iconPath)) return;
     const image = nativeImage.createFromPath(iconPath);
     tray = new Tray(image);
-    tray.setToolTip(`Lumn v${APP_VERSION} · 氛围音乐舞台`);
+    tray.setToolTip(`Lumn v${APP_VERSION} · ${trMain('桌面音樂播放器', '桌面音乐播放器', 'Desktop Music Player')}`);
     tray.on('click', async () => {
       await ensureBackendServer(false);
       if (!mainWindow || mainWindow.isDestroyed()) createWindow();
@@ -953,6 +968,19 @@ ipcMain.handle('pg:open-external', (_event, targetUrl) => {
   const safe = String(targetUrl || '').trim();
   if (!safe.startsWith('https://')) return false;
   return shell.openExternal(safe).then(() => true).catch(() => false);
+});
+ipcMain.on('pg:set-language', (_event, nextLang) => {
+  const safe = normalizeLang(nextLang);
+  appState.language = safe;
+  desktopLyricsPayload.language = safe;
+  saveState();
+  rebuildTrayMenu();
+  if (desktopLyricsWin && !desktopLyricsWin.isDestroyed()) {
+    desktopLyricsWin.webContents.send('pg:desktop-lyrics-update', {
+      ...desktopLyricsPayload,
+      locked: desktopLyricsLocked,
+    });
+  }
 });
 ipcMain.handle('pg:get-window-state', () => currentWindowSnapshot());
 ipcMain.handle('pg:set-window-mode', (_event, mode) => applyWindowMode(mode));

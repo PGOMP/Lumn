@@ -6,6 +6,7 @@ import ProgressScrubber from '../player/ProgressScrubber.jsx';
 import VisualizerCanvas from '../player/VisualizerCanvas.jsx';
 import ShinyText from '../reactbits/ShinyText.jsx';
 import RippleDistortion from '../reactbits/RippleDistortion.jsx';
+import { useI18n } from '../../i18n/I18nContext.jsx';
 
 /**
  * View 2: Expanded Full-Bleed Ambient View (refined to match Reference Image 4).
@@ -41,6 +42,7 @@ export default function MirroredAmbientView({
   onOpenQuickPanel,
   onChangeView,
 }) {
+  const { tr } = useI18n();
   const breatheScale = isPlaying ? 1.02 + audioEnergy * 0.03 : 1.0;
   const bgStyle = settings.expandedBgStyle || 'ambient';
   const isObsidian = settings.backgroundEffect === 'obsidian';
@@ -56,7 +58,7 @@ export default function MirroredAmbientView({
         role="button"
         tabIndex={-1}
         onClick={() => onChangeView('minimal')}
-        title="点击背景缩回极简封面卡片"
+        title={tr('點擊背景縮回極簡封面卡片', '点击背景缩回极简封面卡片', 'Click backdrop to return to cover view')}
         className={`absolute inset-0 cursor-pointer overflow-hidden ${isObsidian ? 'opacity-0 pointer-events-auto' : 'opacity-100'} transition-opacity duration-500`}
       >
         <div
@@ -198,7 +200,7 @@ export default function MirroredAmbientView({
         <button
           type="button"
           onClick={() => onChangeView('minimal')}
-          title="缩回极简封面卡片（图一）"
+          title={tr('縮回極簡封面卡片', '缩回极简封面卡片（图一）', 'Return to minimal cover view')}
           className="glass-pill flex h-10 w-10 items-center justify-center rounded-full text-white/75 transition-all hover:text-white active:scale-95"
         >
           <Disc3 className="h-4 w-4" />
@@ -206,7 +208,11 @@ export default function MirroredAmbientView({
         <button
           type="button"
           onClick={onToggleBgStyle}
-          title={bgStyle === 'ambient' ? '当前：四周渐隐柔光（点击切为镜像对称）' : '当前：镜像对称（点击切为四周渐隐柔光）'}
+          title={
+            bgStyle === 'ambient'
+              ? tr('目前：四周漸隱柔光（點擊切為鏡像對稱）', '当前：四周渐隐柔光（点击切为镜像对称）', 'Feathered blur (click for mirrored)')
+              : tr('目前：鏡像對稱（點擊切為四周漸隱柔光）', '当前：镜像对称（点击切为四周渐隐柔光）', 'Mirrored (click for feathered blur)')
+          }
           className="glass-pill flex h-10 w-10 items-center justify-center rounded-full text-white/75 transition-all hover:text-white active:scale-95"
         >
           <LayoutGrid className="h-4 w-4" />
@@ -214,7 +220,7 @@ export default function MirroredAmbientView({
         <button
           type="button"
           onClick={onToggleVisualizer}
-          title="开关频谱律动"
+          title={tr('開關頻譜律動', '开关频谱律动', 'Toggle Visualizer')}
           className={`glass-pill flex h-10 w-10 items-center justify-center rounded-full transition-all active:scale-95 ${
             settings.visualizerEnabled ? 'bg-white/20 text-white ring-1 ring-white/35' : 'text-white/65 hover:text-white'
           }`}
@@ -224,7 +230,7 @@ export default function MirroredAmbientView({
         <button
           type="button"
           onClick={onOpenQuickPanel}
-          title="外观快速调节面板"
+          title={tr('外觀快速調整面板', '外观快速调节面板', 'Quick Appearance')}
           className="glass-pill flex h-10 w-10 items-center justify-center rounded-full text-white/75 transition-all hover:text-white active:scale-95"
         >
           <SlidersHorizontal className="h-4 w-4" />
@@ -259,8 +265,8 @@ export default function MirroredAmbientView({
             onClick={onToggleLiveAudio}
             title={
               activeAnalyser
-                ? '正在实时跟随歌曲真实频谱跳动'
-                : '当前为模拟律动 · 点击开启系统音频捕捉以跟随真歌'
+                ? tr('正在即時跟隨歌曲頻譜跳動', '正在实时跟随歌曲真实频谱跳动', 'Live audio spectrum active')
+                : tr('目前為模擬律動 · 點擊開啟系統音訊捕捉', '当前为模拟律动 · 点击开启系统音频捕捉以跟随真歌', 'Simulated · Click to capture system audio')
             }
             className="pointer-events-auto mt-3 cursor-pointer opacity-90 transition hover:opacity-100 focus:outline-none"
           >

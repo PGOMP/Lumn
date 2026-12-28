@@ -26,6 +26,7 @@ import PlatformHubModal from './components/overlays/PlatformHubModal.jsx';
 import LocalLibraryDrawer from './components/overlays/LocalLibraryDrawer.jsx';
 import UpdateModal from './components/overlays/UpdateModal.jsx';
 import { useAppUpdater } from './hooks/useAppUpdater.js';
+import { I18nProvider, normalizeLang, pickLang } from './i18n/I18nContext.jsx';
 
 const DEFAULT_CUSTOM_QUEUE = [
   { id: 'q-biking', title: 'Biking', artist: 'Frank Ocean, JAY-Z, Tyler, The Creator', artwork: null },
@@ -95,7 +96,24 @@ export default function App() {
     }, durationMs);
   };
 
+  const lang = normalizeLang(settings.language);
+  const tr = (tw, cn, en) => pickLang(lang, tw, cn, en);
+  const setLang = (nextLang) => updateSetting('language', normalizeLang(nextLang));
+
+  // Sync language to <html lang>, <title>, Electron tray & desktop lyrics window
+  useEffect(() => {
+    document.documentElement.lang = lang === 'zh-TW' ? 'zh-Hant' : lang === 'zh-CN' ? 'zh-Hans' : 'en';
+    document.title = pickLang(
+      lang,
+      'Lumn · 桌面音樂播放器',
+      'Lumn · 桌面音乐播放器',
+      'Lumn · Desktop Music Player'
+    );
+    desktopApi?.setLanguage?.(lang);
+  }, [lang, desktopApi]);
+
   const updater = useAppUpdater({
+    lang,
     onNotify: (msg, durationMs) => showToast(msg, durationMs),
   });
 
@@ -199,6 +217,7 @@ export default function App() {
     desktopApi.syncDesktopLyrics({
       text: lyrics.currentLine?.text || engine.track.title || 'Lumn',
       nextText: lyrics.nextLine?.text || '',
+      language: lang,
       accentColor: palette.primary || '#6f8eff',
       secondaryColor: palette.secondary || '#8b5cf6',
       fontColor: resolvedLyricColor,
@@ -216,6 +235,7 @@ export default function App() {
   }, [
     desktopApi,
     desktopLyricsOpen,
+    lang,
     lyrics.currentLine?.text,
     lyrics.nextLine?.text,
     engine.track.title,
@@ -278,12 +298,19 @@ export default function App() {
       setDesktopLyricsLocked(Boolean(res?.locked));
       showToast(
         res?.open
-          ? '已开启桌面悬浮纯歌词 · 按 Ctrl+Shift+L 或点锁头随时解锁/锁定穿透'
-          : '已关闭桌面悬浮歌词',
+          ? tr(
+              '已開啟桌面懸浮歌詞 · 按 Ctrl+Shift+L 或點鎖頭隨時解鎖/鎖定',
+              '已开启桌面悬浮纯歌词 · 按 Ctrl+Shift+L 或点锁头随时解锁/锁定穿透',
+              'Desktop lyrics enabled · Press Ctrl+Shift+L to lock/unlock'
+            )
+          : tr('已關閉桌面懸浮歌詞', '已关闭桌面悬浮歌词', 'Desktop lyrics closed'),
         2800
       );
     } else {
-      showToast('桌面悬浮纯歌词仅在 Lumn 桌面端支持', 2400);
+      showToast(
+        tr('桌面懸浮歌詞僅支援 Lumn 桌面端', '桌面悬浮纯歌词仅在 Lumn 桌面端支持', 'Desktop lyrics are available in Lumn desktop app'),
+        2400
+      );
     }
   };
 
@@ -293,8 +320,8 @@ export default function App() {
     setDesktopLyricsLocked(Boolean(res?.locked));
     showToast(
       res?.locked
-        ? '桌面歌词已锁定穿透 · 按 Ctrl+Shift+L 或点此处锁头解锁'
-        : '桌面歌词已解锁 · 可拖动调整位置',
+        ? tr('桌面歌詞已鎖定穿透 · 按 Ctrl+Shift+L 解鎖', '桌面歌词已锁定穿透 · 按 Ctrl+Shift+L 或点此处锁头解锁', 'Desktop lyrics locked · Ctrl+Shift+L to unlock')
+        : tr('桌面歌詞已解鎖 · 可拖動調整位置', '桌面歌词已解锁 · 可拖动调整位置', 'Desktop lyrics unlocked · Drag to move'),
       2400
     );
   };
@@ -317,10 +344,10 @@ export default function App() {
 
   const handleResync = async () => {
     if (engine.isResyncing) return;
-    setToastMsg('正在重启探测并重新同步…');
+    setToastMsg(tr('正在重新啟動偵測並同步…', '正在重启探测并重新同步…', 'Resyncing track & artwork…'));
     await engine.forceResync(engine.track);
     lyrics.refreshLyrics();
-    setToastMsg('已重新同步歌曲、封面与歌词');
+    setToastMsg(tr('已重新同步歌曲、封面與歌詞', '已重新同步歌曲、封面与歌词', 'Resynced track, artwork & lyrics'));
     setTimeout(() => setToastMsg(null), 2400);
   };
 
@@ -361,10 +388,10 @@ export default function App() {
           if (now - lastEscAtRef.current < 650) {
             lastEscAtRef.current = 0;
             setImmersiveLocked(false);
-            showToast('已解锁沉浸控制栏', 1800);
+            showToast(tr('已解鎖沉浸控制列', '已解锁沉浸控制栏', 'Controls unlocked'), 1800);
           } else {
             lastEscAtRef.current = now;
-            showToast('再按一次 Esc 解锁纯净画面', 1200);
+            showToast(tr('再按一次 Esc 解鎖畫面', '再按一次 Esc 解锁纯净画面', 'Press Esc again to unlock'), 1200);
           }
         }
         return;
@@ -484,47 +511,50 @@ export default function App() {
 
   if (isMiniActive) {
     return (
-      <div className="flex h-screen w-screen items-center justify-center bg-transparent p-0">
-        <audio {...engine.audioElementProps} crossOrigin="anonymous" />
-        <div
-          className={
-            desktopWindowMode === 'mini'
-              ? 'h-full w-full'
-              : 'h-[184px] w-[444px] max-w-[96vw]'
-          }
-        >
-          <MiniPlayerView
-            track={engine.track}
-            isPlaying={engine.isPlaying}
-            positionMs={engine.positionMs}
-            durationMs={engine.durationMs}
-            lyrics={lyrics}
-            palette={palette}
-            lyricColor={resolvedLyricColor}
-            shadowStyle={settings.miniShadowStyle || 'none'}
-            opacity={settings.miniOpacity ?? 0.92}
-            volume={settings.volume}
-            desktopLyricsOpen={desktopLyricsOpen}
-            desktopLyricsLocked={desktopLyricsLocked}
-            onChangeVolume={(v) => updateSetting('volume', v)}
-            onTogglePlay={engine.togglePlay}
-            onPrev={engine.prevTrack}
-            onNext={engine.nextTrack}
-            onToggleDesktopLyrics={handleToggleDesktopLyrics}
-            onToggleDesktopLyricsLock={handleToggleDesktopLyricsLock}
-            onRestore={handleRestoreFromMini}
-          />
+      <I18nProvider lang={lang} setLang={setLang}>
+        <div className="flex h-screen w-screen items-center justify-center bg-transparent p-0">
+          <audio {...engine.audioElementProps} crossOrigin="anonymous" />
+          <div
+            className={
+              desktopWindowMode === 'mini'
+                ? 'h-full w-full'
+                : 'h-[184px] w-[444px] max-w-[96vw]'
+            }
+          >
+            <MiniPlayerView
+              track={engine.track}
+              isPlaying={engine.isPlaying}
+              positionMs={engine.positionMs}
+              durationMs={engine.durationMs}
+              lyrics={lyrics}
+              palette={palette}
+              lyricColor={resolvedLyricColor}
+              shadowStyle={settings.miniShadowStyle || 'none'}
+              opacity={settings.miniOpacity ?? 0.92}
+              volume={settings.volume}
+              desktopLyricsOpen={desktopLyricsOpen}
+              desktopLyricsLocked={desktopLyricsLocked}
+              onChangeVolume={(v) => updateSetting('volume', v)}
+              onTogglePlay={engine.togglePlay}
+              onPrev={engine.prevTrack}
+              onNext={engine.nextTrack}
+              onToggleDesktopLyrics={handleToggleDesktopLyrics}
+              onToggleDesktopLyricsLock={handleToggleDesktopLyricsLock}
+              onRestore={handleRestoreFromMini}
+            />
+          </div>
         </div>
-      </div>
+      </I18nProvider>
     );
   }
 
   return (
-    <div
-      className={`relative h-screen w-screen overflow-hidden text-white transition-colors duration-500 ${
-        isObsidian ? 'bg-black' : 'bg-[#020205]'
-      }`}
-    >
+    <I18nProvider lang={lang} setLang={setLang}>
+      <div
+        className={`relative h-screen w-screen overflow-hidden text-white transition-colors duration-500 ${
+          isObsidian ? 'bg-black' : 'bg-[#020205]'
+        }`}
+      >
       {/* Hidden audio element powering Mode C local playback */}
       <audio {...engine.audioElementProps} crossOrigin="anonymous" />
 
@@ -640,10 +670,10 @@ export default function App() {
                   setToastMsg(res.error);
                   setTimeout(() => setToastMsg(null), 2600);
                 } else if (res?.active) {
-                  setToastMsg('已开启系统音频捕捉 · 声纹与闪光正实时跟随歌曲');
+                  setToastMsg(tr('已開啟系統音訊捕捉 · 頻譜與閃光即時跟隨歌曲', '已开启系统音频捕捉 · 声纹与闪光正实时跟随歌曲', 'System audio capture active'));
                   setTimeout(() => setToastMsg(null), 2600);
                 } else if (res?.active === false) {
-                  setToastMsg('已关闭系统音频捕捉 · 点击声纹可随时重新开启');
+                  setToastMsg(tr('已關閉系統音訊捕捉', '已关闭系统音频捕捉 · 点击声纹可随时重新开启', 'System audio capture stopped'));
                   setTimeout(() => setToastMsg(null), 2400);
                 }
               }}
@@ -692,10 +722,10 @@ export default function App() {
                   setToastMsg(res.error);
                   setTimeout(() => setToastMsg(null), 2600);
                 } else if (res?.active) {
-                  setToastMsg('已开启系统音频捕捉 · 声纹与闪光正实时跟随歌曲');
+                  setToastMsg(tr('已開啟系統音訊捕捉 · 頻譜與閃光即時跟隨歌曲', '已开启系统音频捕捉 · 声纹与闪光正实时跟随歌曲', 'System audio capture active'));
                   setTimeout(() => setToastMsg(null), 2600);
                 } else if (res?.active === false) {
-                  setToastMsg('已关闭系统音频捕捉 · 点击声纹可随时重新开启');
+                  setToastMsg(tr('已關閉系統音訊捕捉', '已关闭系统音频捕捉 · 点击声纹可随时重新开启', 'System audio capture stopped'));
                   setTimeout(() => setToastMsg(null), 2400);
                 }
               }}
@@ -754,7 +784,7 @@ export default function App() {
                 setPlatformsOpen(false);
                 setLibraryOpen(false);
                 setImmersiveLocked(true);
-                showToast('已锁定纯净画面 · 连按两下 Esc 解锁', 1800);
+                showToast(tr('已鎖定純淨畫面 · 連按兩下 Esc 解鎖', '已锁定纯净画面 · 连按两下 Esc 解锁', 'Screen locked · Press Esc twice to unlock'), 1800);
               }}
               onSkipLockTipChange={(val) => updateSetting('skipImmersiveLockTip', val)}
             />
@@ -799,7 +829,7 @@ export default function App() {
               type="button"
               onClick={handleResync}
               disabled={engine.isResyncing}
-              title="重新同步歌曲 / 解锁卡歌 / 刷新封面与歌词 (R)"
+              title={tr('重新同步歌曲 / 封面與歌詞 (R)', '重新同步歌曲 / 解锁卡歌 / 刷新封面与歌词 (R)', 'Resync track, artwork & lyrics (R)')}
               className="flex h-7 w-7 items-center justify-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white active:scale-95 disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${engine.isResyncing ? 'animate-spin' : ''}`} />
@@ -808,7 +838,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setPlatformsOpen(true)}
-            title="主流音乐平台中心（模式 A 接口预留）"
+            title={tr('主流音樂平台中心（模式 A）', '主流音乐平台中心（模式 A 接口预留）', 'Music Platforms (Mode A)')}
             className="flex h-7 w-7 items-center justify-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white active:scale-95"
           >
             <Globe className="h-3.5 w-3.5" />
@@ -816,7 +846,7 @@ export default function App() {
           <button
             type="button"
             onClick={cycleEffect}
-            title="切换 React Bits 背景特效 (极光 / 丝绸 / 纯净)"
+            title={tr('切換背景特效 (極光 / 絲綢 / 純黑 / 純淨)', '切换背景特效 (极光 / 丝绸 / 纯黑 / 纯净)', 'Cycle background effect')}
             className="flex h-7 w-7 items-center justify-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white active:scale-95"
           >
             <Sparkles className="h-3.5 w-3.5" />
@@ -824,11 +854,11 @@ export default function App() {
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
-            title="打开完整设置中心 (Settings)"
+            title={tr('開啟完整設定 (Settings)', '打开完整设置中心 (Settings)', 'Open Settings')}
             className="flex h-7 items-center gap-1.5 rounded-full px-2 text-white/85 transition hover:bg-white/10 hover:text-white active:scale-95"
           >
             <Settings2 className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">设置</span>
+            <span className="hidden sm:inline">{tr('設定', '设置', 'Settings')}</span>
             <span className="rounded bg-white/15 px-1 py-0.5 text-[9px] font-bold tracking-wider text-white/90">
               {engine.effectiveSource === 'smtc' ? 'B' : engine.effectiveSource === 'local' ? 'C' : 'DEMO'}
             </span>
@@ -837,17 +867,17 @@ export default function App() {
           <button
             type="button"
             onClick={() => setQuickPanelOpen(true)}
-            title="打开 Lumn 外观速调面板"
+            title={tr('開啟外觀速調面板', '打开 Lumn 外观速调面板', 'Quick Appearance')}
             className="flex h-7 items-center gap-1 rounded-full px-2 text-white/80 transition hover:bg-white/10 hover:text-white active:scale-95"
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">外观</span>
+            <span className="hidden sm:inline">{tr('外觀', '外观', 'Look')}</span>
           </button>
           {!desktopApi && (
             <button
               type="button"
               onClick={toggleFullscreen}
-              title={isFullscreen ? '退出全屏' : '进入全屏'}
+              title={isFullscreen ? tr('退出全螢幕', '退出全屏', 'Exit Fullscreen') : tr('進入全螢幕', '进入全屏', 'Enter Fullscreen')}
               className="flex h-7 w-7 items-center justify-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white active:scale-95"
             >
               {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
@@ -930,7 +960,7 @@ export default function App() {
             setToastMsg(res.error);
             setTimeout(() => setToastMsg(null), 2600);
           } else if (res?.active) {
-            setToastMsg('已开启系统音频捕捉 · 光效正实时跟鼓点闪动');
+            setToastMsg(tr('已開啟系統音訊捕捉 · 頻譜與閃光即時跟隨歌曲', '已开启系统音频捕捉 · 光效正实时跟鼓点闪动', 'System audio capture active'));
             setTimeout(() => setToastMsg(null), 2600);
           }
         }}
@@ -1004,7 +1034,7 @@ export default function App() {
             setToastMsg(res.error);
             setTimeout(() => setToastMsg(null), 2600);
           } else if (res?.active) {
-            setToastMsg('已开启系统音频捕捉 · 光效正实时跟鼓点闪动');
+            setToastMsg(tr('已開啟系統音訊捕捉 · 頻譜與閃光即時跟隨歌曲', '已开启系统音频捕捉 · 光效正实时跟鼓点闪动', 'System audio capture active'));
             setTimeout(() => setToastMsg(null), 2600);
           }
         }}
@@ -1040,6 +1070,7 @@ export default function App() {
         onDeleteTrack={engine.deleteServerTrack}
         onClose={() => setLibraryOpen(false)}
       />
-    </div>
+      </div>
+    </I18nProvider>
   );
 }

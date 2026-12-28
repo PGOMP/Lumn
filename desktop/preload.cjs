@@ -6,6 +6,7 @@ const desktopApi = {
   getAppInfo: () => ipcRenderer.invoke('pg:get-app-info'),
   checkForUpdates: () => ipcRenderer.invoke('pg:check-update'),
   openExternal: (url) => ipcRenderer.invoke('pg:open-external', url),
+  setLanguage: (lang) => ipcRenderer.send('pg:set-language', lang),
   getWindowState: () => ipcRenderer.invoke('pg:get-window-state'),
   setWindowMode: (mode) => ipcRenderer.invoke('pg:set-window-mode', mode),
   minimize: () => ipcRenderer.invoke('pg:minimize'),

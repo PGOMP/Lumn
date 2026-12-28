@@ -1,6 +1,7 @@
 import React from 'react';
 import { Lock, Maximize2, Pause, Play, SkipBack, SkipForward, Subtitles, Unlock, Volume1, Volume2 } from 'lucide-react';
 import ElasticSlider from '../reactbits/ElasticSlider.jsx';
+import { useI18n } from '../../i18n/I18nContext.jsx';
 
 /**
  * Refined frameless rounded floating Mini-Player capsule.
@@ -29,6 +30,7 @@ export default function MiniPlayerView({
   onToggleDesktopLyricsLock,
   onRestore,
 }) {
+  const { tr } = useI18n();
   const pct = durationMs > 0 ? Math.max(0, Math.min(100, (positionMs / durationMs) * 100)) : 0;
   const accent = palette?.primary || '#5b7cff';
   const accent2 = palette?.secondary || '#8b5cf6';
@@ -71,7 +73,7 @@ export default function MiniPlayerView({
             type="button"
             onClick={onRestore}
             style={{ WebkitAppRegion: 'no-drag' }}
-            title="点击还原完整窗口"
+            title={tr('點擊還原完整視窗', '点击还原完整窗口', 'Restore full window')}
             className="group relative h-[52px] w-[52px] shrink-0 overflow-hidden rounded-[15px] ring-1 ring-white/20 transition duration-200 hover:scale-[1.04]"
           >
             <img src={track.artwork} alt={track.title} className="h-full w-full object-cover" />
@@ -99,7 +101,7 @@ export default function MiniPlayerView({
             <button
               type="button"
               onClick={onPrev}
-              title="上一首"
+              title={tr('上一首', '上一首', 'Previous')}
               className="flex h-7 w-7 items-center justify-center rounded-full text-white/68 transition hover:bg-white/10 hover:text-white active:scale-95"
             >
               <SkipBack className="h-3.5 w-3.5 fill-current" />
@@ -107,7 +109,7 @@ export default function MiniPlayerView({
             <button
               type="button"
               onClick={onTogglePlay}
-              title="播放 / 暂停"
+              title={tr('播放 / 暫停', '播放 / 暂停', 'Play / Pause')}
               className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/[0.15] text-white transition hover:bg-white/[0.24] active:scale-95"
             >
               {isPlaying ? (
@@ -119,7 +121,7 @@ export default function MiniPlayerView({
             <button
               type="button"
               onClick={onNext}
-              title="下一首"
+              title={tr('下一首', '下一首', 'Next')}
               className="flex h-7 w-7 items-center justify-center rounded-full text-white/68 transition hover:bg-white/10 hover:text-white active:scale-95"
             >
               <SkipForward className="h-3.5 w-3.5 fill-current" />
@@ -167,7 +169,7 @@ export default function MiniPlayerView({
             <button
               type="button"
               onClick={onToggleDesktopLyrics}
-              title={desktopLyricsOpen ? '关闭桌面悬浮纯歌词' : '开启桌面悬浮纯歌词'}
+              title={desktopLyricsOpen ? tr('關閉桌面懸浮歌詞', '关闭桌面悬浮纯歌词', 'Close Desktop Lyrics') : tr('開啟桌面懸浮歌詞', '开启桌面悬浮纯歌词', 'Desktop Lyrics')}
               className={`flex h-7 items-center gap-1 rounded-full border px-2.5 text-[10.5px] font-medium transition active:scale-95 ${
                 desktopLyricsOpen
                   ? 'border-indigo-400/70 bg-indigo-500/30 text-white'
@@ -175,7 +177,7 @@ export default function MiniPlayerView({
               }`}
             >
               <Subtitles className="h-3 w-3" />
-              <span>桌词</span>
+              <span>{tr('桌詞', '桌词', 'Lyrics')}</span>
             </button>
 
             {desktopLyricsOpen && (
@@ -184,8 +186,8 @@ export default function MiniPlayerView({
                 onClick={onToggleDesktopLyricsLock}
                 title={
                   desktopLyricsLocked
-                    ? '桌面歌词已锁定穿透 · 点此解锁拖动（快捷键 Ctrl+Shift+L）'
-                    : '桌面歌词已解锁 · 点此锁定穿透（快捷键 Ctrl+Shift+L）'
+                    ? tr('桌面歌詞已鎖定穿透 · 點此解鎖拖動（Ctrl+Shift+L）', '桌面歌词已锁定穿透 · 点此解锁拖动（快捷键 Ctrl+Shift+L）', 'Locked · Click to unlock (Ctrl+Shift+L)')
+                    : tr('桌面歌詞已解鎖 · 點此鎖定穿透（Ctrl+Shift+L）', '桌面歌词已解锁 · 点此锁定穿透（快捷键 Ctrl+Shift+L）', 'Unlocked · Click to lock (Ctrl+Shift+L)')
                 }
                 className={`flex h-7 w-7 items-center justify-center rounded-full border transition active:scale-95 ${
                   desktopLyricsLocked
@@ -200,7 +202,7 @@ export default function MiniPlayerView({
             <button
               type="button"
               onClick={onRestore}
-              title="展开还原主界面"
+              title={tr('展開還原主介面', '展开还原主界面', 'Restore window')}
               className="flex h-7 w-7 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] text-white/75 transition hover:bg-white/16 hover:text-white active:scale-95"
             >
               <Maximize2 className="h-3 w-3" />

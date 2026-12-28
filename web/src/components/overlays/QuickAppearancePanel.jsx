@@ -1,11 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { MoonStar, Settings2, X } from 'lucide-react';
+import { LANGUAGES, useI18n } from '../../i18n/I18nContext.jsx';
 
-/**
- * Sleek frosted floating right-side quick appearance strip modeled directly
- * after the user's reference screenshot #2 (Luma floating controls panel).
- */
 export default function QuickAppearancePanel({
   open,
   settings,
@@ -21,6 +18,7 @@ export default function QuickAppearancePanel({
   onEnterImmersive,
   onClose,
 }) {
+  const { lang, setLang, tr } = useI18n();
   const overrideAlbumColor = settings.edgeColorMode === 'custom';
   const desktopApi = typeof window !== 'undefined' ? window.pgDesktop : null;
   const [desktopState, setDesktopState] = useState(null);
@@ -44,7 +42,9 @@ export default function QuickAppearancePanel({
         >
           {/* Header */}
           <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
-            <span className="text-xs font-semibold tracking-wide text-white/90">Lumn · 外观速调</span>
+            <span className="text-xs font-semibold tracking-wide text-white/90">
+              {tr('Lumn · 外觀速調', 'Lumn · 外观速调', 'Lumn · Appearance')}
+            </span>
             <button
               type="button"
               onClick={onClose}
@@ -55,15 +55,38 @@ export default function QuickAppearancePanel({
           </div>
 
           <div className="luma-scroll flex-1 space-y-4 overflow-y-auto px-4 py-3.5 text-xs">
-            {/* Desktop Window Mode (shown inside PG Electron App) */}
+            {/* Compact Language Switcher */}
+            <div>
+              <div className="mb-1.5 text-[11px] text-white/55">{tr('介面語言', '界面语言', 'Language')}</div>
+              <div className="grid grid-cols-3 gap-1.5">
+                {LANGUAGES.map((l) => (
+                  <button
+                    key={l.id}
+                    type="button"
+                    onClick={() => setLang(l.id)}
+                    className={`rounded-lg border py-1 text-[10.5px] font-medium transition ${
+                      lang === l.id
+                        ? 'border-indigo-400/70 bg-indigo-500/25 text-white'
+                        : 'border-white/10 bg-white/[0.03] text-white/60 hover:bg-white/[0.08]'
+                    }`}
+                  >
+                    {l.id === 'zh-TW' ? '繁體' : l.id === 'zh-CN' ? '简体' : 'EN'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Desktop Window Mode */}
             {desktopApi && desktopState && (
               <div>
-                <div className="mb-1.5 text-[11px] text-white/55">窗口模式（Lumn 桌面端）</div>
+                <div className="mb-1.5 text-[11px] text-white/55">
+                  {tr('視窗模式（桌面端）', '窗口模式（桌面端）', 'Window Mode')}
+                </div>
                 <div className="grid grid-cols-3 gap-1.5">
                   {[
-                    { id: 'frameless', label: '无缝' },
-                    { id: 'windowed', label: '窗口' },
-                    { id: 'fullscreen', label: '全屏' },
+                    { id: 'frameless', label: tr('無邊框', '无缝', 'Borderless') },
+                    { id: 'windowed', label: tr('視窗', '窗口', 'Windowed') },
+                    { id: 'fullscreen', label: tr('全螢幕', '全屏', 'Fullscreen') },
                   ].map((wm) => (
                     <button
                       key={wm.id}
@@ -82,12 +105,16 @@ export default function QuickAppearancePanel({
               </div>
             )}
 
-            {/* Unified Smart Dynamic Chorus Mode */}
+            {/* Dynamic Lighting Mode */}
             <div className="space-y-2 rounded-2xl border border-amber-400/30 bg-gradient-to-br from-amber-500/[0.1] via-indigo-500/[0.08] to-transparent px-3 py-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <div className="text-[11px] font-semibold text-white">智能动态高潮模式</div>
-                  <div className="text-[10px] text-white/55">弱段柔收，高潮自动加强特效与抖动</div>
+                  <div className="text-[11px] font-semibold text-white">
+                    {tr('動態光效調節', '动态光效调节', 'Dynamic Lighting')}
+                  </div>
+                  <div className="text-[10px] text-white/55">
+                    {tr('依樂曲強弱自動調整亮度與抖動', '依乐曲强弱自动调整亮度与抖动', 'Scales glow & wave motion with dynamics')}
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -110,9 +137,13 @@ export default function QuickAppearancePanel({
                   <div>
                     <div className="mb-1 flex items-center justify-between text-[10px] text-white/65">
                       <span>
-                        当前乐段：
+                        {tr('目前段落：', '当前段落：', 'Section: ')}
                         <span className="font-medium text-amber-200">
-                          {songSection === 'chorus' ? '副歌高潮' : songSection === 'build' ? '情绪推进' : '舒缓主歌'}
+                          {songSection === 'chorus'
+                            ? tr('高強度段落', '高强度段落', 'High')
+                            : songSection === 'build'
+                              ? tr('過渡推進', '过渡推进', 'Mid')
+                              : tr('舒緩段落', '舒缓段落', 'Low')}
                         </span>
                       </span>
                       <span className="tabular-nums text-white/85">{Math.round(dynamicLevel * 100)}%</span>
@@ -126,13 +157,13 @@ export default function QuickAppearancePanel({
                       <span className="pointer-events-none absolute inset-y-0 left-[68%] w-px bg-amber-200/55" />
                     </div>
                     <div className="mt-1 flex items-center justify-between text-[9.5px] tabular-nums text-white/50">
-                      <span>灯光 {smartFxMul.toFixed(2)}x</span>
-                      <span>海浪 {smartShakeMul.toFixed(2)}x</span>
+                      <span>{tr('燈光', '灯光', 'Light')} {smartFxMul.toFixed(2)}x</span>
+                      <span>{tr('海浪', '海浪', 'Wave')} {smartShakeMul.toFixed(2)}x</span>
                     </div>
                   </div>
                   <div>
                     <div className="mb-1 flex items-center justify-between text-[10px] text-white/60">
-                      <span>动态响应幅度</span>
+                      <span>{tr('動態響應幅度', '动态响应幅度', 'Sensitivity')}</span>
                       <span className="tabular-nums text-white/85">
                         {(settings.smartDynamicSensitivity ?? 1.0).toFixed(1)}x
                       </span>
@@ -151,12 +182,16 @@ export default function QuickAppearancePanel({
               )}
             </div>
 
-            {/* TOP PRIORITY: Music-Reactive Volumetric Light Flash (easy to find right at top!) */}
+            {/* Music-Reactive Light Flash */}
             <div className="space-y-2.5 rounded-2xl border border-indigo-400/30 bg-indigo-500/[0.08] px-3 py-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <div className="text-[11px] font-semibold text-white">音乐随动闪光</div>
-                  <div className="text-[10px] text-white/55">随鼓点闪动的边缘光瀑</div>
+                  <div className="text-[11px] font-semibold text-white">
+                    {tr('音樂隨動閃光', '音乐随动闪光', 'Beat Light Flash')}
+                  </div>
+                  <div className="text-[10px] text-white/55">
+                    {tr('隨鼓點閃動的邊緣光效', '随鼓点闪动的边缘光效', 'Edge pulses synced to beats')}
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -178,9 +213,9 @@ export default function QuickAppearancePanel({
                 <>
                   <div className="grid grid-cols-3 gap-1">
                     {[
-                      { id: 'edges', label: '四边光瀑' },
-                      { id: 'pulse', label: '氛围光场' },
-                      { id: 'club', label: '电音频闪' },
+                      { id: 'edges', label: tr('四邊光瀑', '四边光瀑', 'Edges') },
+                      { id: 'pulse', label: tr('氛圍光場', '氛围光场', 'Pulse') },
+                      { id: 'club', label: tr('電音頻閃', '电音频闪', 'Strobe') },
                     ].map((opt) => (
                       <button
                         key={opt.id}
@@ -198,7 +233,7 @@ export default function QuickAppearancePanel({
                   </div>
                   <div>
                     <div className="mb-1 flex items-center justify-between text-[10px] text-white/60">
-                      <span>闪光强度</span>
+                      <span>{tr('閃光強度', '闪光强度', 'Intensity')}</span>
                       <span className="tabular-nums text-white/85">{Math.round((settings.lightFlashIntensity ?? 0.85) * 100)}%</span>
                     </div>
                     <input
@@ -221,8 +256,8 @@ export default function QuickAppearancePanel({
                     }`}
                   >
                     {liveAudioActive
-                      ? '● 正在实时同步系统音频（声纹与闪光跟真歌跳动）'
-                      : '捕捉系统音频（让声纹与闪光真跟 Spotify 跳动）'}
+                      ? tr('● 正在即時同步系統音訊', '● 正在实时同步系统音频', '● Syncing Live System Audio')
+                      : tr('捕捉系統音訊（讓頻譜與閃光跟真歌跳動）', '捕捉系统音频（让声纹与闪光真跟 Spotify 跳动）', 'Capture System Audio')}
                   </button>
                 </>
               )}
@@ -230,11 +265,11 @@ export default function QuickAppearancePanel({
 
             {/* Background expand style */}
             <div>
-              <div className="mb-1.5 text-[11px] text-white/55">展开背景风格</div>
+              <div className="mb-1.5 text-[11px] text-white/55">{tr('展開背景風格', '展开背景风格', 'Backdrop Style')}</div>
               <div className="grid grid-cols-2 gap-1.5">
                 {[
-                  { id: 'ambient', label: '无缝柔光' },
-                  { id: 'mirrored', label: '镜像对称' },
+                  { id: 'ambient', label: tr('漸隱柔光', '无缝柔光', 'Feathered') },
+                  { id: 'mirrored', label: tr('鏡像對稱', '镜像对称', 'Mirrored') },
                 ].map((opt) => (
                   <button
                     key={opt.id}
@@ -252,15 +287,15 @@ export default function QuickAppearancePanel({
               </div>
             </div>
 
-            {/* Animation / Effect layer */}
+            {/* Effect layer */}
             <div>
-              <div className="mb-1.5 text-[11px] text-white/55">React Bits 特效层</div>
+              <div className="mb-1.5 text-[11px] text-white/55">{tr('背景特效層', 'React Bits 特效层', 'Background Effect')}</div>
               <div className="grid grid-cols-4 gap-1">
                 {[
-                  { id: 'aurora', label: '极光' },
-                  { id: 'silk', label: '丝绸' },
-                  { id: 'obsidian', label: '纯黑' },
-                  { id: 'none', label: '纯净' },
+                  { id: 'aurora', label: tr('極光', '极光', 'Aurora') },
+                  { id: 'silk', label: tr('絲綢', '丝绸', 'Silk') },
+                  { id: 'obsidian', label: tr('純黑', '纯黑', 'Black') },
+                  { id: 'none', label: tr('純淨', '纯净', 'Off') },
                 ].map((fx) => (
                   <button
                     key={fx.id}
@@ -281,8 +316,8 @@ export default function QuickAppearancePanel({
             {/* RippleDistortion quick toggle */}
             <div className="flex items-center justify-between gap-2 rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-2">
               <div className="min-w-0">
-                <div className="text-[11px] font-medium text-white/85">水波涟漪特效</div>
-                <div className="text-[10px] text-white/45">滑动封面 / 纯净背景</div>
+                <div className="text-[11px] font-medium text-white/85">{tr('水波漣漪特效', '水波涟漪特效', 'Water Ripple')}</div>
+                <div className="text-[10px] text-white/45">{tr('滑動封面 / 純淨背景', '滑动封面 / 纯净背景', 'Hover cover or backdrop')}</div>
               </div>
               <button
                 type="button"
@@ -303,12 +338,12 @@ export default function QuickAppearancePanel({
 
             {/* Edge Flow Animation Mode */}
             <div>
-              <div className="mb-1.5 text-[11px] text-white/55">四边流动光效</div>
+              <div className="mb-1.5 text-[11px] text-white/55">{tr('四邊流動光效', '四边流动光效', 'Edge Glow')}</div>
               <div className="grid grid-cols-3 gap-1.5">
                 {[
-                  { id: 'flow', label: '光团' },
-                  { id: 'wave', label: '涌动' },
-                  { id: 'breathe', label: '呼吸' },
+                  { id: 'flow', label: tr('光團', '光团', 'Orbs') },
+                  { id: 'wave', label: tr('湧動', '涌动', 'Wave') },
+                  { id: 'breathe', label: tr('呼吸', '呼吸', 'Breathe') },
                 ].map((m) => (
                   <button
                     key={m.id}
@@ -326,7 +361,7 @@ export default function QuickAppearancePanel({
               </div>
               <div className="mt-2">
                 <div className="mb-1 flex items-center justify-between text-[10px] text-white/55">
-                  <span>流动速度</span>
+                  <span>{tr('流動速度', '流动速度', 'Speed')}</span>
                   <span className="tabular-nums text-white/80">{(settings.edgeGlowSpeed ?? 1.0).toFixed(1)}x</span>
                 </div>
                 <input
@@ -343,12 +378,12 @@ export default function QuickAppearancePanel({
 
             {/* Immersive lyric mode & scale quick adjust */}
             <div>
-              <div className="mb-1.5 text-[11px] text-white/55">歌词滚动模式</div>
+              <div className="mb-1.5 text-[11px] text-white/55">{tr('歌詞滾動模式', '歌词滚动模式', 'Lyric Mode')}</div>
               <div className="mb-2 grid grid-cols-3 gap-1.5">
                 {[
                   { id: 'verci', label: 'Verci' },
-                  { id: 'classic', label: '经典' },
-                  { id: 'crawl', label: '纵深' },
+                  { id: 'classic', label: tr('經典', '经典', 'Classic') },
+                  { id: 'crawl', label: tr('縱深', '纵深', 'Depth') },
                 ].map((sm) => (
                   <button
                     key={sm.id}
@@ -366,34 +401,34 @@ export default function QuickAppearancePanel({
               </div>
               {(settings.lyricScrollMode || 'verci') === 'verci' && (
                 <div className="mb-2">
-                  <div className="mb-1 text-[10px] text-white/55">上一句退场走向</div>
+                  <div className="mb-1 text-[10px] text-white/55">{tr('上一句退場', '上一句退场走向', 'Previous Line Exit')}</div>
                   <div className="grid grid-cols-2 gap-1.5">
                     {[
-                      { id: 'mist-wave', label: '逐词云雾 · 主打' },
-                      { id: 'slide', label: '整句上推' },
-                    ].map((tr) => (
+                      { id: 'mist-wave', label: tr('逐詞雲霧', '逐词云雾', 'Mist Drift') },
+                      { id: 'slide', label: tr('整句上推', '整句上推', 'Slide Up') },
+                    ].map((opt) => (
                       <button
-                        key={tr.id}
+                        key={opt.id}
                         type="button"
-                        onClick={() => updateSetting('verciTrailStyle', tr.id)}
+                        onClick={() => updateSetting('verciTrailStyle', opt.id)}
                         className={`rounded-lg border py-1 text-[10px] font-medium transition ${
-                          (settings.verciTrailStyle || 'mist-wave') === tr.id
+                          (settings.verciTrailStyle || 'mist-wave') === opt.id
                             ? 'border-indigo-400/70 bg-indigo-500/25 text-white'
                             : 'border-white/10 bg-white/[0.03] text-white/60 hover:bg-white/[0.08]'
                         }`}
                       >
-                        {tr.label}
+                        {opt.label}
                       </button>
                     ))}
                   </div>
                 </div>
               )}
-              <div className="mb-1 text-[11px] text-white/55">字幕断句排版</div>
+              <div className="mb-1 text-[11px] text-white/55">{tr('字幕斷句排版', '字幕断句排版', 'Line Breaking')}</div>
               <div className="mb-2 grid grid-cols-3 gap-1.5">
                 {[
-                  { id: 'smart', label: '智能' },
-                  { id: 'compact', label: '紧凑' },
-                  { id: 'wide', label: '宽屏' },
+                  { id: 'smart', label: tr('智慧', '智能', 'Smart') },
+                  { id: 'compact', label: tr('緊湊', '紧凑', 'Compact') },
+                  { id: 'wide', label: tr('寬螢幕', '宽屏', 'Wide') },
                 ].map((bm) => (
                   <button
                     key={bm.id}
@@ -409,11 +444,11 @@ export default function QuickAppearancePanel({
                   </button>
                 ))}
               </div>
-              <div className="mb-1.5 text-[11px] text-white/55">歌词图标 & 字号</div>
+              <div className="mb-1.5 text-[11px] text-white/55">{tr('歌詞圖示與字級', '歌词图标 & 字号', 'Decorations & Scale')}</div>
               <div className="grid grid-cols-3 gap-1.5">
                 {[
-                  { id: 'classic', label: '纯净' },
-                  { id: 'icon', label: '剪影' },
+                  { id: 'classic', label: tr('純淨', '纯净', 'None') },
+                  { id: 'icon', label: tr('圖示', '剪影', 'Icons') },
                   { id: 'emoji', label: 'Emoji' },
                 ].map((opt) => {
                   const active =
@@ -446,7 +481,7 @@ export default function QuickAppearancePanel({
               </div>
               <div className="mt-2">
                 <div className="mb-1 flex items-center justify-between text-[10px] text-white/55">
-                  <span>歌词缩放</span>
+                  <span>{tr('歌詞縮放', '歌词缩放', 'Scale')}</span>
                   <span className="tabular-nums text-white/80">{Math.round((settings.lyricFontScale || 1.15) * 100)}%</span>
                 </div>
                 <input
@@ -461,7 +496,7 @@ export default function QuickAppearancePanel({
               </div>
               <div className="mt-2">
                 <div className="mb-1 flex items-center justify-between text-[10px] text-white/55">
-                  <span>滚动速度</span>
+                  <span>{tr('滾動速度', '滚动速度', 'Scroll Speed')}</span>
                   <span className="tabular-nums text-white/80">{(settings.verciScrollSpeed ?? 1.0).toFixed(1)}x</span>
                 </div>
                 <input
@@ -475,13 +510,13 @@ export default function QuickAppearancePanel({
                 />
               </div>
               <div className="mt-2">
-                <div className="mb-1 text-[10px] text-white/55">抖动样式（海浪为主打）</div>
+                <div className="mb-1 text-[10px] text-white/55">{tr('抖動樣式', '抖动样式', 'Motion Style')}</div>
                 <div className="grid grid-cols-4 gap-1">
                   {[
-                    { id: 'wave', label: '海浪' },
-                    { id: 'float', label: '微抖' },
-                    { id: 'beat', label: '震颤' },
-                    { id: 'glitch', label: '故障' },
+                    { id: 'wave', label: tr('海浪', '海浪', 'Wave') },
+                    { id: 'float', label: tr('微抖', '微抖', 'Float') },
+                    { id: 'beat', label: tr('震顫', '震颤', 'Beat') },
+                    { id: 'glitch', label: tr('故障', '故障', 'Glitch') },
                   ].map((sk) => (
                     <button
                       key={sk.id}
@@ -504,7 +539,7 @@ export default function QuickAppearancePanel({
               <div className="mt-2 grid grid-cols-2 gap-2">
                 <div>
                   <div className="mb-1 flex items-center justify-between text-[10px] text-white/55">
-                    <span>抖动强度</span>
+                    <span>{tr('強度', '抖动强度', 'Strength')}</span>
                     <span className="tabular-nums text-white/80">{Math.round((settings.lyricShakeIntensity ?? 0.65) * 100)}%</span>
                   </div>
                   <input
@@ -519,7 +554,7 @@ export default function QuickAppearancePanel({
                 </div>
                 <div>
                   <div className="mb-1 flex items-center justify-between text-[10px] text-white/55">
-                    <span>抖动速度</span>
+                    <span>{tr('速度', '抖动速度', 'Speed')}</span>
                     <span className="tabular-nums text-white/80">{(settings.lyricShakeSpeed ?? 1.0).toFixed(1)}x</span>
                   </div>
                   <input
@@ -539,7 +574,7 @@ export default function QuickAppearancePanel({
             <div className="space-y-2.5 rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-2.5">
               <div>
                 <div className="mb-1 flex items-center justify-between text-[10px] text-white/60">
-                  <span>暗部压暗</span>
+                  <span>{tr('暗部壓暗', '暗部压暗', 'Dimming')}</span>
                   <span className="tabular-nums text-white/80">{Math.round((settings.darknessLevel ?? 0.55) * 100)}%</span>
                 </div>
                 <input
@@ -554,8 +589,8 @@ export default function QuickAppearancePanel({
               </div>
               <div className="grid grid-cols-2 gap-1.5 pt-0.5">
                 {[
-                  { key: 'edgeFlashEnabled', label: '边缘耀斑', def: true },
-                  { key: 'lyricShakeEnabled', label: '歌词抖动', def: true },
+                  { key: 'edgeFlashEnabled', label: tr('邊緣耀斑', '边缘耀斑', 'Edge Pulse'), def: true },
+                  { key: 'lyricShakeEnabled', label: tr('歌詞抖動', '歌词抖动', 'Wave Motion'), def: true },
                 ].map((item) => {
                   const on = settings[item.key] ?? item.def;
                   return (
@@ -579,7 +614,7 @@ export default function QuickAppearancePanel({
             {/* Thickness */}
             <div>
               <div className="mb-1 flex items-center justify-between text-[11px] text-white/60">
-                <span>边框粗细 (Thickness)</span>
+                <span>{tr('邊框粗細', '边框粗细', 'Thickness')}</span>
                 <span className="tabular-nums text-white/80">{settings.edgeGlowThickness ?? 2}px</span>
               </div>
               <input
@@ -596,7 +631,7 @@ export default function QuickAppearancePanel({
             {/* Glow / Blur */}
             <div>
               <div className="mb-1 flex items-center justify-between text-[11px] text-white/60">
-                <span>柔光扩散 (Blur)</span>
+                <span>{tr('柔光擴散', '柔光扩散', 'Blur')}</span>
                 <span className="tabular-nums text-white/80">{settings.edgeGlowBlur ?? 24}px</span>
               </div>
               <input
@@ -613,7 +648,7 @@ export default function QuickAppearancePanel({
             {/* Intensity */}
             <div>
               <div className="mb-1 flex items-center justify-between text-[11px] text-white/60">
-                <span>流光亮度</span>
+                <span>{tr('流光亮度', '流光亮度', 'Glow Brightness')}</span>
                 <span className="tabular-nums text-white/80">{Math.round(settings.edgeGlowIntensity * 100)}%</span>
               </div>
               <input
@@ -627,10 +662,12 @@ export default function QuickAppearancePanel({
               />
             </div>
 
-            {/* Override album color toggle matching Image 2 */}
+            {/* Override album color */}
             <div className="border-t border-white/10 pt-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-medium text-white/80">覆盖封面自动取色</span>
+                <span className="text-[11px] font-medium text-white/80">
+                  {tr('覆蓋封面自動取色', '覆盖封面自动取色', 'Override Album Color')}
+                </span>
                 <button
                   type="button"
                   onClick={() => updateSetting('edgeColorMode', overrideAlbumColor ? 'adaptive' : 'custom')}
@@ -646,9 +683,8 @@ export default function QuickAppearancePanel({
                 </button>
               </div>
 
-              {/* Dual color preview / pickers (Primary & Secondary) */}
               <div className="mt-3 grid grid-cols-2 gap-3">
-                <label className="flex flex-col items-center gap-1.5 rounded-2xl border border-white/10 bg-white/[0.03] p-2.5 cursor-pointer hover:border-white/25">
+                <label className="flex cursor-pointer flex-col items-center gap-1.5 rounded-2xl border border-white/10 bg-white/[0.03] p-2.5 hover:border-white/25">
                   <span className="text-[10px] text-white/55">Primary</span>
                   <div
                     className="relative h-11 w-11 overflow-hidden rounded-full ring-2 ring-white/20"
@@ -669,7 +705,7 @@ export default function QuickAppearancePanel({
                   </div>
                 </label>
 
-                <label className="flex flex-col items-center gap-1.5 rounded-2xl border border-white/10 bg-white/[0.03] p-2.5 cursor-pointer hover:border-white/25">
+                <label className="flex cursor-pointer flex-col items-center gap-1.5 rounded-2xl border border-white/10 bg-white/[0.03] p-2.5 hover:border-white/25">
                   <span className="text-[10px] text-white/55">Secondary</span>
                   <div
                     className="relative h-11 w-11 overflow-hidden rounded-full ring-2 ring-white/20"
@@ -696,7 +732,9 @@ export default function QuickAppearancePanel({
                   onClick={() => updateSetting('edgeColorMode', settings.edgeColorMode === 'classic' ? 'adaptive' : 'classic')}
                   className="mt-2 w-full rounded-xl bg-white/[0.05] py-1.5 text-[10px] font-medium text-white/65 hover:bg-white/10 hover:text-white"
                 >
-                  {settings.edgeColorMode === 'classic' ? '当前：经典蓝紫 · 切回随封面取色' : '当前：已跟随封面自动取色'}
+                  {settings.edgeColorMode === 'classic'
+                    ? tr('目前：經典藍紫 · 切回隨封面取色', '当前：经典蓝紫 · 切回随封面取色', 'Classic · Switch to Adaptive')
+                    : tr('目前：已跟隨封面自動取色', '当前：已跟随封面自动取色', 'Adaptive color active')}
                 </button>
               )}
             </div>
@@ -712,7 +750,7 @@ export default function QuickAppearancePanel({
                 className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-white/10 py-2 text-[11px] font-medium text-white/90 transition hover:bg-white/20"
               >
                 <MoonStar className="h-3.5 w-3.5" />
-                <span>进入沉浸式音乐模式</span>
+                <span>{tr('進入沉浸歌詞模式', '进入沉浸歌词模式', 'Fullscreen Lyrics')}</span>
               </button>
               <button
                 type="button"
@@ -723,7 +761,7 @@ export default function QuickAppearancePanel({
                 className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] py-2 text-[11px] font-medium text-white/75 transition hover:bg-white/10 hover:text-white"
               >
                 <Settings2 className="h-3.5 w-3.5" />
-                <span>完整 Settings</span>
+                <span>{tr('完整設定', '完整设置', 'Full Settings')}</span>
               </button>
             </div>
           </div>

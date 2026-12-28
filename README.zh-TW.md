@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/PGOMP/Lumn/releases/latest"><strong>下載最新版本 (v1.0.2)</strong></a>
+  <a href="https://github.com/PGOMP/Lumn/releases/latest"><strong>下載最新版本 (v1.0.3)</strong></a>
   &nbsp;·&nbsp;
   <a href="#系統需求">系統需求</a>
   &nbsp;·&nbsp;
@@ -31,7 +31,8 @@
 
 | 版本 | 發布日期 | 狀態 | 說明與下載 |
 | :--- | :--- | :--- | :--- |
-| [**`releases/v1.0.2/`**](releases/v1.0.2/README.md) | 2026-12-28 | **最新** | 標準資料夾打包安裝（預設 `C:\Program Files\Lumn\`，自選磁碟自動建立 `Lumn` 資料夾）、三語說明文件 · [下載安裝檔](https://github.com/PGOMP/Lumn/releases/tag/v1.0.2) |
+| [**`releases/v1.0.3/`**](releases/v1.0.3/README.md) | 2026-12-28 | **最新** | 應用程式支援繁體中文（預設）/ 简体中文 / English 三語即時切換 · [下載安裝檔](https://github.com/PGOMP/Lumn/releases/tag/v1.0.3) |
+| [**`releases/v1.0.2/`**](releases/v1.0.2/README.md) | 2026-12-28 | 歷史 | 標準資料夾打包安裝（預設 `C:\Program Files\Lumn\`，自選磁碟自動建立 `Lumn` 資料夾）、三語說明文件 · [檢視版本](https://github.com/PGOMP/Lumn/releases/tag/v1.0.2) |
 | [**`releases/v1.0.1/`**](releases/v1.0.1/README.md) | 2026-12-28 | 歷史 | 新增 FFmpeg 封裝匯出（MP4 H.264 + AAC 320k / MOV PCM 24-bit）與 Win32 WASAPI 32-bit 浮點原聲直錄 · [檢視版本](https://github.com/PGOMP/Lumn/releases/tag/v1.0.1) |
 | [**`releases/v1.0.0/`**](releases/v1.0.0/README.md) | 2026-12-28 | 歷史 | 初始公開版本（Lumn 名稱、新圖示、版本更新檢查） · [檢視版本](https://github.com/PGOMP/Lumn/releases/tag/v1.0.0) |
 
@@ -42,7 +43,7 @@
 ## 安裝指引
 
 1. **下載安裝檔**  
-   前往 [Releases](https://github.com/PGOMP/Lumn/releases/latest) 下載 **`Lumn-Setup-1.0.2.exe`**。
+   前往 [Releases](https://github.com/PGOMP/Lumn/releases/latest) 下載 **`Lumn-Setup-1.0.3.exe`**。
 2. **執行安裝精靈**  
    連點安裝檔。若 Windows SmartScreen 顯示提醒，請點選 **「更多資訊」→「仍要執行」**（本專案目前尚未購買商業程式碼簽章憑證）。
 3. **選擇安裝磁碟機與路徑**
@@ -135,7 +136,8 @@ Lumn/
 ├── releases/                 # 依版本號歸檔的發布說明
 │   ├── v1.0.0/
 │   ├── v1.0.1/
-│   └── v1.0.2/
+│   ├── v1.0.2/
+│   └── v1.0.3/
 ├── assets/
 │   ├── branding/             # Lumn 應用程式圖示 (.png / .ico)
 │   └── local-music/          # 本機音樂目錄說明

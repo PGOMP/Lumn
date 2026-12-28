@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
+import { pickLang } from '../i18n/I18nContext.jsx';
 
 const CAPTURE_VIDEO_MIMES = [
   { mime: 'video/webm;codecs=vp9', ext: 'webm' },
@@ -14,10 +15,10 @@ const CAPTURE_AV_MIMES = [
   { mime: 'video/webm', ext: 'webm' },
 ];
 
-export function resolveClipFormat(preferred = 'mp4') {
-  if (preferred === 'mov') return { ext: 'mov', codec: 'mov', label: 'MOV 母带' };
+export function resolveClipFormat(preferred = 'mp4', lang = 'zh-TW') {
+  if (preferred === 'mov') return { ext: 'mov', codec: 'mov', label: pickLang(lang, 'MOV 無損', 'MOV 母带', 'MOV PCM') };
   if (preferred === 'webm') return { ext: 'webm', codec: 'webm', label: 'WebM VP9' };
-  return { ext: 'mp4', codec: 'mp4', label: 'MP4 通用' };
+  return { ext: 'mp4', codec: 'mp4', label: pickLang(lang, 'MP4 通用', 'MP4 通用', 'MP4') };
 }
 
 function pickCaptureMime(videoOnly = true) {
@@ -56,6 +57,7 @@ export function useClipExporter({
   onBeforeRecord,
   onNotify,
 }) {
+  const tr = useCallback((tw, cn, en) => pickLang(settings?.language || 'zh-TW', tw, cn, en), [settings?.language]);
   const [isRecording, setIsRecording] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [fadeOverlayOpacity, setFadeOverlayOpacity] = useState(0);
@@ -119,12 +121,12 @@ export function useClipExporter({
       padEndSec = settings.clipPadEndSec ?? 0.8,
       normalizeAudio = settings.clipNormalizeAudio !== false,
     }) => {
-      if (isRecording || isSaving) return { ok: false, error: '正在录制或保存上一条短片' };
+      if (isRecording || isSaving) return { ok: false, error: tr('正在錄製或儲存上一段短片', '正在录制或保存上一条短片', 'Export already in progress') };
       if (typeof MediaRecorder === 'undefined') {
-        return { ok: false, error: '当前环境不支持视频录制' };
+        return { ok: false, error: tr('目前環境不支援視訊錄製', '当前环境不支持视频录制', 'Video recording unavailable') };
       }
 
-      const format = resolveClipFormat(codec);
+      const format = resolveClipFormat(codec, settings?.language);
       const safeFps = fps >= 50 ? 60 : 30;
       const safeCaptureBitrate = Math.max(16, Math.min(36, Number(bitrateMbps) || 24)) * 1_000_000;
       const leadStartMs = Math.max(0, Math.round(startMs - Math.max(0, padStartSec) * 1000));
@@ -332,7 +334,11 @@ export function useClipExporter({
         setIsSaving(true);
         if (caps.ffmpeg) {
           onNotify?.({
-            msg: `正在母带封装 ${format.label}（H.264 High + 高保真音轨）…`,
+            msg: tr(
+              `正在封裝 ${format.label}（H.264 High + 高音質音軌）…`,
+              `正在母带封装 ${format.label}（H.264 High + 高保真音轨）…`,
+              `Encoding ${format.label} (H.264 High)…`
+            ),
             duration: 6000,
           });
         }
@@ -368,14 +374,18 @@ export function useClipExporter({
               const saved = await resp.json();
               const audioBadge =
                 saved.audioSource === 'local-original'
-                  ? '本地无损原文件'
+                  ? tr('本機無損原檔', '本地无损原文件', 'Original file')
                   : saved.audioSource === 'wasapi-32f'
-                    ? 'WASAPI 32-bit 原声'
-                    : '浏览器音轨';
+                    ? tr('WASAPI 32-bit 原聲', 'WASAPI 32-bit 原声', 'WASAPI 32-bit')
+                    : tr('瀏覽器音軌', '浏览器音轨', 'Browser audio');
               onNotify?.({
-                msg: `已导出 exports/${saved.filename}（${(saved.codec || format.codec).toUpperCase()} · ${audioBadge}）`,
+                msg: tr(
+                  `已匯出 exports/${saved.filename}（${(saved.codec || format.codec).toUpperCase()} · ${audioBadge}）`,
+                  `已导出 exports/${saved.filename}（${(saved.codec || format.codec).toUpperCase()} · ${audioBadge}）`,
+                  `Exported exports/${saved.filename} (${(saved.codec || format.codec).toUpperCase()} · ${audioBadge})`
+                ),
                 duration: 8000,
-                actionLabel: '打开并定位文件',
+                actionLabel: tr('開啟並定位檔案', '打开并定位文件', 'Show in Folder'),
                 onAction: () => {
                   if (desktopApi?.openExports) {
                     desktopApi.openExports(saved.filename);
@@ -463,7 +473,7 @@ export function useClipExporter({
     isRecording,
     isSaving,
     fadeOverlayOpacity,
-    formatLabel: resolveClipFormat(settings.clipCodec || 'mp4').label,
+    formatLabel: resolveClipFormat(settings.clipCodec || 'mp4', settings.language).label,
     startClipExport,
     stopRecording,
     openExportsFolder,

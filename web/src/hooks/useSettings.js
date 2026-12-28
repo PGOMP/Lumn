@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 
 export const DEFAULT_SETTINGS = {
+  // Language selection (defaults to Traditional Chinese 'zh-TW')
+  language: 'zh-TW', // 'zh-TW' | 'zh-CN' | 'en'
   // Visual presentation
   viewMode: 'minimal', // 'minimal' | 'mirrored' | 'immersive'
   expandedBgStyle: 'ambient', // 'ambient' (无缝柔光大气扩展，适合所有封面) | 'mirrored' (水平镜像，适合风景图)

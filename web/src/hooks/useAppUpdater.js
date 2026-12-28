@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { pickLang } from '../i18n/I18nContext.jsx';
 
 const IGNORED_VER_KEY = 'lumn-ignored-update-version';
-const DEFAULT_VERSION = '1.0.2';
+const DEFAULT_VERSION = '1.0.3';
 const DEFAULT_REPO = 'PGOMP/Lumn';
 const DEFAULT_RELEASES_URL = `https://github.com/${DEFAULT_REPO}/releases`;
 
@@ -57,7 +58,8 @@ async function fetchReleaseFallback(currentVersion) {
   }
 }
 
-export function useAppUpdater({ onNotify } = {}) {
+export function useAppUpdater({ onNotify, lang = 'zh-TW' } = {}) {
+  const tr = useCallback((tw, cn, en) => pickLang(lang, tw, cn, en), [lang]);
   const desktopApi =
     typeof window !== 'undefined' ? window.lumnDesktop || window.pgDesktop || null : null;
 
@@ -111,7 +113,7 @@ export function useAppUpdater({ onNotify } = {}) {
 
       setLastCheckedAt(Date.now());
       if (!result || !result.ok) {
-        const err = result?.error || '检查更新失败，请稍后再试';
+        const err = result?.error || tr('檢查更新失敗，請稍後再試', '检查更新失败，请稍后再试', 'Update check failed');
         setStatus('error');
         setErrorMessage(err);
         if (manual) onNotify?.(err, 3200);
@@ -136,14 +138,17 @@ export function useAppUpdater({ onNotify } = {}) {
       setUpdateInfo(result);
       setStatus('up-to-date');
       if (manual) {
+        const curV = result.currentVersion || appInfo.version;
         onNotify?.(
-          result.message || `当前已是最新版本 v${result.currentVersion || appInfo.version}`,
+          result.message === '仓库暂无已发布的 Release 版本'
+            ? tr('儲存庫尚無已發布的 Release 版本', '仓库暂无已发布的 Release 版本', 'No published releases found')
+            : result.message || tr(`目前已是最新版本 v${curV}`, `当前已是最新版本 v${curV}`, `You are up to date (v${curV})`),
           2600
         );
       }
       return result;
     },
-    [desktopApi, appInfo.version, onNotify]
+    [desktopApi, appInfo.version, onNotify, tr]
   );
 
   // Silent one-time auto check 4.5s after launch
@@ -176,10 +181,17 @@ export function useAppUpdater({ onNotify } = {}) {
       } catch {
         // ignore storage errors
       }
-      onNotify?.(`已忽略 v${updateInfo.latestVersion} 的自动提醒`, 2400);
+      onNotify?.(
+        tr(
+          `已忽略 v${updateInfo.latestVersion} 的自動提醒`,
+          `已忽略 v${updateInfo.latestVersion} 的自动提醒`,
+          `Skipped automatic reminder for v${updateInfo.latestVersion}`
+        ),
+        2400
+      );
     }
     setModalOpen(false);
-  }, [updateInfo, onNotify]);
+  }, [updateInfo, onNotify, tr]);
 
   const dismissModal = useCallback(() => {
     setModalOpen(false);

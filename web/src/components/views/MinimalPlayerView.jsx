@@ -7,6 +7,7 @@ import VisualizerCanvas from '../player/VisualizerCanvas.jsx';
 import ShinyText from '../reactbits/ShinyText.jsx';
 import RippleDistortion from '../reactbits/RippleDistortion.jsx';
 import { formatAppLabel } from '../../utils/formatTime.js';
+import { useI18n } from '../../i18n/I18nContext.jsx';
 
 /**
  * View 1: Minimal Floating Player (modeled faithfully after Reference Image 1).
@@ -39,6 +40,7 @@ export default function MinimalPlayerView({
   onResync,
   isResyncing = false,
 }) {
+  const { lang, tr } = useI18n();
   const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
 
   const handleCardMove = (e) => {
@@ -56,10 +58,14 @@ export default function MinimalPlayerView({
     (settings.rippleScope === 'all' || settings.rippleScope === 'cover' || !settings.rippleScope);
   const sourceLabel =
     effectiveSource === 'smtc'
-      ? `正在同步 · ${formatAppLabel(track.appId)}`
+      ? tr(
+          `正在同步 · ${formatAppLabel(track.appId, lang)}`,
+          `正在同步 · ${formatAppLabel(track.appId, lang)}`,
+          `Syncing · ${formatAppLabel(track.appId, lang)}`
+        )
       : effectiveSource === 'local'
-        ? '模式 C · 独立本地播放'
-        : '示例预览 · 可随时切到 Spotify / 本地音乐';
+        ? tr('模式 C · 本機播放', '模式 C · 本地播放', 'Local Playback')
+        : tr('範例預覽', '示例预览', 'Demo Preview');
 
   return (
     <div className="relative flex h-full w-full flex-col items-center justify-center px-6 pb-20 pt-10">
@@ -76,11 +82,15 @@ export default function MinimalPlayerView({
           type="button"
           onClick={onResync}
           disabled={isResyncing}
-          title="卡歌/锁歌时点此强制重新同步（重启探测、解锁会话、刷新封面与歌词 · 快捷键 R）"
+          title={tr(
+            '卡歌/鎖歌時點此強制重新同步（重新啟動偵測、解鎖工作階段、重新整理封面與歌詞 · 快捷鍵 R）',
+            '卡歌/锁歌时点此强制重新同步（重启探测、解锁会话、刷新封面与歌词 · 快捷键 R）',
+            'Force resync if track is stuck (restarts detector, refreshes artwork & lyrics · R)'
+          )}
           className="glass-pill flex h-[26px] items-center gap-1 rounded-full px-2.5 text-[11px] font-medium text-white/75 transition hover:text-white active:scale-95 disabled:opacity-55"
         >
           <RefreshCw className={`h-3 w-3 ${isResyncing ? 'animate-spin' : ''}`} />
-          <span>{isResyncing ? '同步中' : '重新同步'}</span>
+          <span>{isResyncing ? tr('同步中', '同步中', 'Syncing') : tr('重新同步', '重新同步', 'Resync')}</span>
         </button>
       </div>
 
@@ -102,7 +112,7 @@ export default function MinimalPlayerView({
           onClick={onExpandArtwork}
           onMouseMove={handleCardMove}
           onMouseLeave={resetTilt}
-          title="点击专辑封面展开全屏氛围界面"
+          title={tr('點擊專輯封面展開背景模式', '点击专辑封面展开全屏氛围界面', 'Click cover to expand backdrop')}
           animate={{
             rotateX: tilt.rx,
             rotateY: tilt.ry,
@@ -145,7 +155,7 @@ export default function MinimalPlayerView({
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-black/25 via-transparent to-white/15" />
             <div className="pointer-events-none absolute bottom-2.5 right-2.5 flex items-center gap-1 rounded-full border border-white/20 bg-black/55 px-2.5 py-1 text-[10px] font-medium text-white/90 opacity-0 backdrop-blur-md transition-opacity duration-200 group-hover:opacity-100">
               <Maximize2 className="h-3 w-3" />
-              <span>展开界面</span>
+              <span>{tr('展開畫面', '展开界面', 'Expand')}</span>
             </div>
           </div>
         </motion.button>
@@ -208,8 +218,8 @@ export default function MinimalPlayerView({
             onClick={onToggleLiveAudio}
             title={
               activeAnalyser
-                ? '正在实时跟随歌曲真实频谱跳动'
-                : '当前为模拟律动 · 点击开启系统音频捕捉以跟随真歌'
+                ? tr('正在即時跟隨歌曲頻譜跳動', '正在实时跟随歌曲真实频谱跳动', 'Live audio spectrum active')
+                : tr('目前為模擬律動 · 點擊開啟系統音訊捕捉', '当前为模拟律动 · 点击开启系统音频捕捉以跟随真歌', 'Simulated · Click to capture system audio')
             }
             className="relative z-10 mt-4 cursor-pointer opacity-85 transition hover:opacity-100 focus:outline-none"
           >

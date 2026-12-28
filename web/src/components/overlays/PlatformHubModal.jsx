@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, ExternalLink, Plug, X } from 'lucide-react';
+import { useI18n } from '../../i18n/I18nContext.jsx';
 
 function PlatformLogo({ id, color }) {
   switch (id) {
@@ -54,6 +55,7 @@ function PlatformLogo({ id, color }) {
 }
 
 export default function PlatformHubModal({ open, onClose, onUseSmtcSession }) {
+  const { tr } = useI18n();
   const [platforms, setPlatforms] = useState([]);
   const [selectedInfo, setSelectedInfo] = useState(null);
 
@@ -96,9 +98,15 @@ export default function PlatformHubModal({ open, onClose, onUseSmtcSession }) {
           >
             <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
               <div>
-                <h2 className="text-base font-semibold text-white">主流音乐平台中心 · 模式 A 预留接口</h2>
+                <h2 className="text-base font-semibold text-white">
+                  {tr('主流音樂平台中心 · 模式 A 預留接口', '主流音乐平台中心 · 模式 A 预留接口', 'Music Platforms · Mode A Slots')}
+                </h2>
                 <p className="mt-0.5 text-xs text-white/50">
-                  点选图标即可唤起平台并查看接口状态；目前只要在平台播歌，模式 B 就会自动接管同步。
+                  {tr(
+                    '點選圖示可喚起平台並檢視狀態；在平台播歌時，模式 B 會自動接管同步。',
+                    '点选图标即可唤起平台并查看接口状态；目前只要在平台播歌，模式 B 就会自动接管同步。',
+                    'Click a platform to launch it; Mode B automatically syncs active playback.'
+                  )}
                 </p>
               </div>
               <button
@@ -128,14 +136,16 @@ export default function PlatformHubModal({ open, onClose, onUseSmtcSession }) {
                       {p.detectedViaSmtc && (
                         <span className="flex items-center gap-1 rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
                           <CheckCircle2 className="h-3 w-3" />
-                          运行中
+                          {tr('執行中', '运行中', 'Active')}
                         </span>
                       )}
                     </div>
                     <div>
                       <div className="text-sm font-semibold text-white">{p.name}</div>
                       <div className="mt-0.5 text-[10px] text-white/45">
-                        {p.detectedViaSmtc ? '已通过模式 B 自动关联' : '接口槽位已就绪'}
+                        {p.detectedViaSmtc
+                          ? tr('已透過模式 B 自動關聯', '已通过模式 B 自动关联', 'Linked via Mode B')
+                          : tr('接口槽位已就緒', '接口槽位已就绪', 'Slot ready')}
                       </div>
                     </div>
                   </button>
@@ -150,13 +160,14 @@ export default function PlatformHubModal({ open, onClose, onUseSmtcSession }) {
                       <div>
                         <div className="text-sm font-semibold text-white">{selectedInfo.name}</div>
                         <div className="text-[11px] text-white/45">
-                          回调槽位：<code className="text-white/75">{selectedInfo.authConfig?.redirectPath}</code>
+                          {tr('回呼槽位：', '回调槽位：', 'Callback: ')}
+                          <code className="text-white/75">{selectedInfo.authConfig?.redirectPath}</code>
                         </div>
                       </div>
                     </div>
                     <span className="rounded-full bg-indigo-500/20 px-2.5 py-0.5 text-[10px] font-medium text-indigo-300">
                       <Plug className="mr-1 inline h-3 w-3" />
-                      API 接口预留
+                      {tr('API 接口預留', 'API 接口预留', 'API Slot')}
                     </span>
                   </div>
 
@@ -170,14 +181,14 @@ export default function PlatformHubModal({ open, onClose, onUseSmtcSession }) {
                       className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-black transition hover:bg-white/90"
                     >
                       <ExternalLink className="h-3.5 w-3.5" />
-                      打开网页端
+                      {tr('開啟網頁版', '打开网页端', 'Open Web Player')}
                     </a>
                     {selectedInfo.desktopProtocol && (
                       <a
                         href={selectedInfo.desktopProtocol}
                         className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-xs font-medium text-white transition hover:bg-white/20"
                       >
-                        唤起桌面客户端
+                        {tr('喚起桌面用戶端', '唤起桌面客户端', 'Open Desktop App')}
                       </a>
                     )}
                     {selectedInfo.smtcSession && (
@@ -189,7 +200,7 @@ export default function PlatformHubModal({ open, onClose, onUseSmtcSession }) {
                         }}
                         className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/25 px-4 py-1.5 text-xs font-medium text-emerald-200 ring-1 ring-emerald-400/40 hover:bg-emerald-500/35"
                       >
-                        立即切换同步此会话
+                        {tr('立即切換同步此工作階段', '立即切换同步此会话', 'Switch to This Session')}
                       </button>
                     )}
                   </div>

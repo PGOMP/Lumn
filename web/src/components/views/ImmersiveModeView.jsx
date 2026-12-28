@@ -6,6 +6,7 @@ import VerciLyrics from '../reactbits/VerciLyrics.jsx';
 import PerspectiveLyrics from '../reactbits/PerspectiveLyrics.jsx';
 import { formatClock } from '../../utils/formatTime.js';
 import { getLyricFontSizeCss, layoutLyric } from '../../utils/lyricLayout.js';
+import { useI18n } from '../../i18n/I18nContext.jsx';
 
 function renderPreviewLines(text = '', breakMode = 'smart') {
   const layout = layoutLyric(text, breakMode);
@@ -48,6 +49,7 @@ export default function ImmersiveModeView({
   onLock,
   onSkipLockTipChange,
 }) {
+  const { lang, tr } = useI18n();
   const [now, setNow] = useState(() => new Date());
   const [showHud, setShowHud] = useState(false);
   const [lockModalOpen, setLockModalOpen] = useState(false);
@@ -113,7 +115,7 @@ export default function ImmersiveModeView({
     onLock?.();
   };
 
-  const clock = formatClock(now);
+  const clock = formatClock(now, lang);
   const displayTime = settings.clockFormat === '24h' ? clock.time24 : clock.time12;
 
   const activeText = lyrics.currentLine?.text || track.title || 'Lumn';
@@ -302,7 +304,7 @@ export default function ImmersiveModeView({
         {!isLyricText && (
           <p className="mt-4 text-sm font-normal tracking-[0.12em] text-white/42">
             {track.artist}
-            {lyrics.loading ? ' · 正在匹配同步歌词…' : ''}
+            {lyrics.loading ? tr(' · 正在配對同步歌詞…', ' · 正在匹配同步歌词…', ' · Matching synced lyrics…') : ''}
           </p>
         )}
       </div>
@@ -322,7 +324,7 @@ export default function ImmersiveModeView({
               <button
                 type="button"
                 onClick={onPrev}
-                title="上一首"
+                title={tr('上一首', '上一首', 'Previous')}
                 className="flex h-8 w-8 items-center justify-center rounded-full text-white/75 transition hover:bg-white/10 hover:text-white"
               >
                 <SkipBack className="h-3.5 w-3.5 fill-current" />
@@ -330,7 +332,7 @@ export default function ImmersiveModeView({
               <button
                 type="button"
                 onClick={onTogglePlay}
-                title="播放 / 暂停 (Space)"
+                title={tr('播放 / 暫停 (Space)', '播放 / 暂停 (Space)', 'Play / Pause (Space)')}
                 className="flex h-8 w-10 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
               >
                 {isPlaying ? (
@@ -342,7 +344,7 @@ export default function ImmersiveModeView({
               <button
                 type="button"
                 onClick={onNext}
-                title="下一首"
+                title={tr('下一首', '下一首', 'Next')}
                 className="flex h-8 w-8 items-center justify-center rounded-full text-white/75 transition hover:bg-white/10 hover:text-white"
               >
                 <SkipForward className="h-3.5 w-3.5 fill-current" />
@@ -354,7 +356,7 @@ export default function ImmersiveModeView({
               <button
                 type="button"
                 onClick={onOpenQuickPanel}
-                title="外观与背景特效速调"
+                title={tr('外觀與背景特效速調', '外观与背景特效速调', 'Appearance & Effects')}
                 className="flex h-8 w-8 items-center justify-center rounded-full text-white/65 transition hover:bg-white/10 hover:text-white"
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" />
@@ -363,7 +365,7 @@ export default function ImmersiveModeView({
                 type="button"
                 onClick={onResync}
                 disabled={isResyncing}
-                title="重新同步（解锁卡歌、刷新封面与歌词 · R）"
+                title={tr('重新同步（解鎖卡歌、重新整理封面與歌詞 · R）', '重新同步（解锁卡歌、刷新封面与歌词 · R）', 'Resync track & artwork (R)')}
                 className="flex h-8 w-8 items-center justify-center rounded-full text-white/65 transition hover:bg-white/10 hover:text-white disabled:opacity-55"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${isResyncing ? 'animate-spin' : ''}`} />
@@ -371,7 +373,7 @@ export default function ImmersiveModeView({
               <button
                 type="button"
                 onClick={onToggleFullscreen}
-                title={isFullscreen ? '退出全屏' : '全屏'}
+                title={isFullscreen ? tr('退出全螢幕', '退出全屏', 'Exit Fullscreen') : tr('全螢幕', '全屏', 'Fullscreen')}
                 className="flex h-8 w-8 items-center justify-center rounded-full text-white/65 transition hover:bg-white/10 hover:text-white"
               >
                 <Minimize2 className="h-3.5 w-3.5" />
@@ -379,7 +381,7 @@ export default function ImmersiveModeView({
               <button
                 type="button"
                 onClick={handleLockClick}
-                title="锁定纯净画面（鼠标移动不再弹出界面）"
+                title={tr('鎖定純淨畫面（移動滑鼠不再彈出控制列）', '锁定纯净画面（鼠标移动不再弹出界面）', 'Lock clean screen')}
                 className="flex h-8 w-8 items-center justify-center rounded-full text-white/70 transition hover:bg-white/10 hover:text-white"
               >
                 <Lock className="h-3.5 w-3.5" />
@@ -387,11 +389,11 @@ export default function ImmersiveModeView({
               <button
                 type="button"
                 onClick={onExit}
-                title="退出沉浸式音乐模式 (Esc)"
+                title={tr('退出沉浸歌詞模式 (Esc)', '退出沉浸式音乐模式 (Esc)', 'Exit Fullscreen Lyrics (Esc)')}
                 className="flex h-8 items-center gap-1 rounded-full bg-white/12 px-2.5 text-[11px] font-medium text-white/90 transition hover:bg-white/22"
               >
                 <X className="h-3.5 w-3.5" />
-                <span>退出</span>
+                <span>{tr('退出', '退出', 'Exit')}</span>
               </button>
             </motion.div>
           )}
@@ -419,11 +421,20 @@ export default function ImmersiveModeView({
               <div className="mx-auto mb-3.5 flex h-11 w-11 items-center justify-center rounded-2xl border border-indigo-400/35 bg-indigo-500/20 text-indigo-200">
                 <Lock className="h-5 w-5" />
               </div>
-              <h3 className="text-base font-semibold text-white">锁定沉浸纯净画面？</h3>
+              <h3 className="text-base font-semibold text-white">
+                {tr('鎖定純淨畫面？', '锁定沉浸纯净画面？', 'Lock Clean Screen?')}
+              </h3>
               <p className="mt-2 text-xs leading-relaxed text-white/65">
-                锁定后无论怎么移动鼠标或点击屏幕，控制栏都不会再弹出。
+                {tr(
+                  '鎖定後無論移動滑鼠或點擊螢幕，控制列都不會再彈出。',
+                  '锁定后无论怎么移动鼠标或点击屏幕，控制栏都不会再弹出。',
+                  'Controls stay hidden even when moving or clicking the mouse.'
+                )}
                 <br />
-                <span className="font-semibold text-white/92">连续按两下 Esc</span> 即可解锁并恢复界面。
+                <span className="font-semibold text-white/92">
+                  {tr('連續按兩下 Esc', '连续按两下 Esc', 'Press Esc twice')}
+                </span>{' '}
+                {tr('即可解鎖並恢復介面。', '即可解锁并恢复界面。', 'to unlock controls.')}
               </p>
 
               <label className="mt-4 flex cursor-pointer items-center justify-center gap-2 text-[11px] text-white/65 transition hover:text-white/90">
@@ -433,7 +444,7 @@ export default function ImmersiveModeView({
                   onChange={(e) => setDontRemind(e.target.checked)}
                   className="h-3.5 w-3.5 rounded border-white/25 accent-indigo-500"
                 />
-                <span>下次不再提醒</span>
+                <span>{tr('下次不再提醒', '下次不再提醒', "Don't show again")}</span>
               </label>
 
               <div className="mt-5 grid grid-cols-2 gap-2.5">
@@ -442,14 +453,14 @@ export default function ImmersiveModeView({
                   onClick={() => setLockModalOpen(false)}
                   className="rounded-full border border-white/15 bg-white/[0.05] py-2 text-xs font-medium text-white/75 transition hover:bg-white/12 hover:text-white"
                 >
-                  取消
+                  {tr('取消', '取消', 'Cancel')}
                 </button>
                 <button
                   type="button"
                   onClick={handleConfirmLock}
                   className="rounded-full bg-indigo-500 py-2 text-xs font-semibold text-white transition hover:bg-indigo-400"
                 >
-                  确认锁定
+                  {tr('確認鎖定', '确认锁定', 'Lock')}
                 </button>
               </div>
             </motion.div>

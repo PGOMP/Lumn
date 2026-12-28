@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/PGOMP/Lumn/releases/latest"><strong>Download Latest (v1.0.2)</strong></a>
+  <a href="https://github.com/PGOMP/Lumn/releases/latest"><strong>Download Latest (v1.0.3)</strong></a>
   &nbsp;·&nbsp;
   <a href="#system-requirements">System Requirements</a>
   &nbsp;·&nbsp;
@@ -31,7 +31,8 @@
 
 | Version | Date | Status | Highlights & Download |
 | :--- | :--- | :--- | :--- |
-| [**`releases/v1.0.2/`**](releases/v1.0.2/README.md) | 2026-12-28 | **Latest** | Standard folder-wrapped installer (`C:\Program Files\Lumn\`, auto-appends `\Lumn` on custom drives), trilingual docs · [Download](https://github.com/PGOMP/Lumn/releases/tag/v1.0.2) |
+| [**`releases/v1.0.3/`**](releases/v1.0.3/README.md) | 2026-12-28 | **Latest** | Built-in live UI switching for Traditional Chinese (default), Simplified Chinese, and English · [Download](https://github.com/PGOMP/Lumn/releases/tag/v1.0.3) |
+| [**`releases/v1.0.2/`**](releases/v1.0.2/README.md) | 2026-12-28 | Previous | Standard folder-wrapped installer (`C:\Program Files\Lumn\`, auto-appends `\Lumn` on custom drives), trilingual docs · [View Release](https://github.com/PGOMP/Lumn/releases/tag/v1.0.2) |
 | [**`releases/v1.0.1/`**](releases/v1.0.1/README.md) | 2026-12-28 | Previous | Built-in FFmpeg export (`MP4 H.264 + AAC 320k` / `MOV PCM 24-bit`) and Win32 WASAPI 32-bit float capture · [View Release](https://github.com/PGOMP/Lumn/releases/tag/v1.0.1) |
 | [**`releases/v1.0.0/`**](releases/v1.0.0/README.md) | 2026-12-28 | Previous | Initial public release (Lumn rebrand, new icon, update checker) · [View Release](https://github.com/PGOMP/Lumn/releases/tag/v1.0.0) |
 
@@ -42,7 +43,7 @@
 ## Installation
 
 1. **Download the installer**  
-   Go to [Releases](https://github.com/PGOMP/Lumn/releases/latest) and download **`Lumn-Setup-1.0.2.exe`**.
+   Go to [Releases](https://github.com/PGOMP/Lumn/releases/latest) and download **`Lumn-Setup-1.0.3.exe`**.
 2. **Launch the setup wizard**  
    Run the executable. If Windows SmartScreen appears, click **More info → Run anyway** (the installer is currently unsigned).
 3. **Choose an installation drive and folder**
@@ -135,7 +136,8 @@ Lumn/
 ├── releases/                 # Versioned release note directories
 │   ├── v1.0.0/
 │   ├── v1.0.1/
-│   └── v1.0.2/
+│   ├── v1.0.2/
+│   └── v1.0.3/
 ├── assets/
 │   ├── branding/             # Lumn application icons (.png / .ico)
 │   └── local-music/          # Local audio folder guide

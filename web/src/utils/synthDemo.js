@@ -87,7 +87,7 @@ export function getDemoArtworkDataUrl() {
 
 export const DEMO_TRACK = {
   id: 'demo:nocturne-drift',
-  title: 'Midnight Tide (示例音轨)',
+  title: 'Midnight Tide',
   artist: 'Lumn Ambient Engine',
   album: 'Preview Sessions',
   durationMs: 96000,

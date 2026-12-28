@@ -5,14 +5,15 @@ export function formatTime(ms = 0) {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-export function formatClock(date = new Date()) {
+export function formatClock(date = new Date(), lang = 'zh-TW') {
   const h = date.getHours();
   const m = String(date.getMinutes()).padStart(2, '0');
   const displayH = h % 12 || 12;
+  const locale = lang === 'zh-CN' ? 'zh-CN' : lang === 'en' ? 'en-US' : 'zh-TW';
   return {
     time24: `${String(h).padStart(2, '0')}:${m}`,
     time12: `${displayH}:${m}`,
-    dateLabel: date.toLocaleDateString('en-US', {
+    dateLabel: date.toLocaleDateString(locale, {
       weekday: 'short',
       month: 'short',
       day: 'numeric',
@@ -20,16 +21,18 @@ export function formatClock(date = new Date()) {
   };
 }
 
-export function formatAppLabel(appId = '') {
-  if (!appId) return '后台媒体';
+export function formatAppLabel(appId = '', lang = 'zh-TW') {
+  if (!appId) return lang === 'en' ? 'Background Media' : lang === 'zh-CN' ? '后台媒体' : '背景媒體';
   const low = appId.toLowerCase();
   if (low.includes('spotify')) return 'Spotify';
   if (low.includes('chrome')) return 'Chrome';
   if (low.includes('msedge') || low.includes('edge')) return 'Edge';
   if (low.includes('firefox')) return 'Firefox';
   if (low.includes('brave')) return 'Brave';
-  if (low.includes('cloudmusic') || low.includes('netease')) return '网易云音乐';
-  if (low.includes('qqmusic')) return 'QQ 音乐';
+  if (low.includes('cloudmusic') || low.includes('netease'))
+    return lang === 'en' ? 'NetEase Cloud Music' : lang === 'zh-CN' ? '网易云音乐' : '網易雲音樂';
+  if (low.includes('qqmusic'))
+    return lang === 'en' ? 'QQ Music' : lang === 'zh-CN' ? 'QQ 音乐' : 'QQ 音樂';
   if (low.includes('applemusic') || low.includes('itunes')) return 'Apple Music';
   if (low.includes('vlc')) return 'VLC';
   if (low.includes('foobar')) return 'foobar2000';

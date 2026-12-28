@@ -5,6 +5,7 @@ import { matchDecorationsForTokens } from '../../utils/lyricEmoji.js';
 import { FILLED_ICON_NAMES, getLyricIconComponent } from '../../utils/lyricIconMap.js';
 import { layoutLyric } from '../../utils/lyricLayout.js';
 import DesktopLyricsCanvas from './DesktopLyricsCanvas.jsx';
+import { pickLang } from '../../i18n/I18nContext.jsx';
 
 /**
  * Transparent always-on-top Desktop Lyrics-Only overlay window (route: #desktop-lyrics).
@@ -15,8 +16,9 @@ export default function DesktopLyricsOverlay() {
   const api = typeof window !== 'undefined' ? window.pgDesktop : null;
   const audioRef = useRef({ bins: null, energy: 0, beatPulse: 0, isPlaying: false });
   const [payload, setPayload] = useState({
-    text: 'Lumn · 桌面悬浮歌词已就绪',
+    text: '',
     nextText: '',
+    language: 'zh-TW',
     accentColor: '#6f8eff',
     secondaryColor: '#8b5cf6',
     fontColor: '#eef3fc',
@@ -57,8 +59,17 @@ export default function DesktopLyricsOverlay() {
     };
   }, [api]);
 
-  const isReadyBanner = payload.text === 'Lumn · 桌面悬浮歌词已就绪';
-  const layout = layoutLyric(payload.text || '', payload.breakMode || 'smart');
+  const lang = payload.language || 'zh-TW';
+  const tr = (tw, cn, en) => pickLang(lang, tw, cn, en);
+  const isReadyBanner =
+    !payload.text ||
+    payload.text === 'Lumn · 桌面懸浮歌詞已就緒' ||
+    payload.text === 'Lumn · 桌面悬浮歌词已就绪' ||
+    payload.text === 'Lumn · Desktop Lyrics Ready';
+  const displayText = isReadyBanner
+    ? tr('Lumn · 桌面懸浮歌詞已就緒', 'Lumn · 桌面悬浮歌词已就绪', 'Lumn · Desktop Lyrics Ready')
+    : payload.text;
+  const layout = layoutLyric(displayText || '', payload.breakMode || 'smart');
   const decoMap = new Map();
   if (!isReadyBanner && payload.lyricStyle === 'emoji' && layout.tokens.length > 0) {
     for (const m of matchDecorationsForTokens(layout.tokens, payload.emojiMax ?? 2)) {
@@ -106,22 +117,26 @@ export default function DesktopLyricsOverlay() {
           className="absolute inset-x-3 top-2 z-20 flex items-center justify-between gap-2 opacity-90 transition group-hover:opacity-100"
         >
           <span className="rounded-full bg-black/45 px-2.5 py-0.5 text-[10px] font-medium text-white/85">
-            拖动调整位置 · Ctrl+Shift+L 随时解锁/锁定
+            {tr(
+              '拖動調整位置 · Ctrl+Shift+L 隨時解鎖/鎖定',
+              '拖动调整位置 · Ctrl+Shift+L 随时解锁/锁定',
+              'Drag to move · Ctrl+Shift+L to lock/unlock'
+            )}
           </span>
           <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={() => api?.setDesktopLyricsLocked?.(true)}
-              title="锁定位置并开启鼠标穿透（Ctrl+Shift+L 或在迷你条/底栏解锁）"
+              title={tr('鎖定位置並開啟滑鼠穿透（Ctrl+Shift+L）', '锁定位置并开启鼠标穿透（Ctrl+Shift+L 或在迷你条/底栏解锁）', 'Lock & enable click-through (Ctrl+Shift+L)')}
               className="flex h-6 items-center gap-1 rounded-full bg-indigo-500/80 px-2.5 text-[10px] font-medium text-white hover:bg-indigo-400"
             >
               <Lock className="h-2.5 w-2.5" />
-              <span>锁定穿透</span>
+              <span>{tr('鎖定穿透', '锁定穿透', 'Lock')}</span>
             </button>
             <button
               type="button"
               onClick={() => api?.toggleDesktopLyrics?.(false)}
-              title="关闭桌面歌词"
+              title={tr('關閉桌面歌詞', '关闭桌面歌词', 'Close Desktop Lyrics')}
               className="flex h-6 w-6 items-center justify-center rounded-full bg-black/45 text-white/90 hover:bg-rose-500/85 hover:text-white"
             >
               <X className="h-3 w-3" />
@@ -132,7 +147,7 @@ export default function DesktopLyricsOverlay() {
 
       <AnimatePresence mode="wait">
         <motion.div
-          key={payload.text}
+          key={displayText}
           initial={{ opacity: 0, y: 10, filter: 'blur(6px)' }}
           animate={{ opacity, y: 0, filter: 'blur(0px)' }}
           exit={{ opacity: 0, y: -10, filter: 'blur(6px)' }}

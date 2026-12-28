@@ -10,6 +10,7 @@ import {
   SkipForward,
 } from 'lucide-react';
 import StarBorder from '../reactbits/StarBorder.jsx';
+import { useI18n } from '../../i18n/I18nContext.jsx';
 
 export default function ControlCluster({
   isPlaying,
@@ -25,6 +26,7 @@ export default function ControlCluster({
   onCycleRepeat,
   onToggleLyrics,
 }) {
+  const { tr } = useI18n();
   const isRepeatActive = repeat === 'list' || repeat === 'track';
 
   return (
@@ -33,7 +35,7 @@ export default function ControlCluster({
         <button
           type="button"
           onClick={onToggleShuffle}
-          title="随机播放"
+          title={tr('隨機播放', '随机播放', 'Shuffle')}
           className={`glass-pill flex h-10 w-10 items-center justify-center rounded-full transition-all duration-200 active:scale-95 ${
             shuffle ? 'text-white ring-1 ring-white/35' : 'text-white/65 hover:text-white'
           }`}
@@ -44,7 +46,7 @@ export default function ControlCluster({
         <button
           type="button"
           onClick={onPrev}
-          title="上一首"
+          title={tr('上一首', '上一首', 'Previous')}
           className="glass-pill flex h-10 w-10 items-center justify-center rounded-full text-white/85 transition-all duration-200 hover:text-white active:scale-95"
         >
           <SkipBack className="h-4 w-4 fill-current" />
@@ -61,7 +63,7 @@ export default function ControlCluster({
           <button
             type="button"
             onClick={onTogglePlay}
-            title={isPlaying ? '暂停 (Space)' : '播放 (Space)'}
+            title={isPlaying ? tr('暫停 (Space)', '暂停 (Space)', 'Pause (Space)') : tr('播放 (Space)', '播放 (Space)', 'Play (Space)')}
             className="flex h-12 w-16 items-center justify-center rounded-full bg-gradient-to-b from-white/25 to-white/10 text-white transition-all duration-200 hover:from-white/32 hover:to-white/15 active:scale-95"
           >
             {isPlaying ? (
@@ -75,7 +77,7 @@ export default function ControlCluster({
         <button
           type="button"
           onClick={onNext}
-          title="下一首"
+          title={tr('下一首', '下一首', 'Next')}
           className="glass-pill flex h-10 w-10 items-center justify-center rounded-full text-white/85 transition-all duration-200 hover:text-white active:scale-95"
         >
           <SkipForward className="h-4 w-4 fill-current" />
@@ -84,7 +86,13 @@ export default function ControlCluster({
         <button
           type="button"
           onClick={onCycleRepeat}
-          title={repeat === 'track' ? '单曲循环' : repeat === 'list' ? '列表循环' : '不循环'}
+          title={
+            repeat === 'track'
+              ? tr('單曲循環', '单曲循环', 'Repeat One')
+              : repeat === 'list'
+                ? tr('清單循環', '列表循环', 'Repeat All')
+                : tr('不循環', '不循环', 'Repeat Off')
+          }
           className={`glass-pill flex h-10 w-10 items-center justify-center rounded-full transition-all duration-200 active:scale-95 ${
             isRepeatActive ? 'text-white ring-1 ring-white/35' : 'text-white/65 hover:text-white'
           }`}
@@ -102,7 +110,7 @@ export default function ControlCluster({
           }`}
         >
           <MessageSquareText className="h-3.5 w-3.5" />
-          <span>Lyrics</span>
+          <span>{tr('歌詞', '歌词', 'Lyrics')}</span>
         </button>
       )}
     </div>

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Clock, Disc3, GripVertical, ListMusic, Play, RotateCcw, Scissors, Trash2, X } from 'lucide-react';
 import Shredder from '../reactbits/Shredder.jsx';
 import { formatAppLabel, formatTime } from '../../utils/formatTime.js';
+import { useI18n } from '../../i18n/I18nContext.jsx';
 
 /**
  * Spotify-style Queue & Recently Played Drawer (modeled after user's Spotify screenshot)
@@ -27,6 +28,7 @@ export default function QueueDrawer({
   onLoadLocalIntoQueue,
   onClose,
 }) {
+  const { lang, tr } = useI18n();
   const [activeTab, setActiveTab] = useState('queue'); // 'queue' | 'recent'
   const [useShredder, setUseShredder] = useState(true);
 
@@ -76,10 +78,22 @@ export default function QueueDrawer({
 
   const sourceHint =
     effectiveSource === 'smtc'
-      ? `来自：${formatAppLabel(track.appId)}（Windows 无法直读 Spotify 私有待播队列；此队列可自由管理本地/自定义待播，且「最近播放」会自动记录 Spotify 听过的每首歌）`
+      ? tr(
+          `來自：${formatAppLabel(track.appId, lang)}（Windows 無法讀取 Spotify 私有待播清單；此處可管理本機/自訂待播，「最近播放」會自動記錄聽過的歌曲）`,
+          `来自：${formatAppLabel(track.appId, lang)}（Windows 无法直读 Spotify 私有待播队列；此队列可自由管理本地/自定义待播，且「最近播放」会自动记录 Spotify 听过的每首歌）`,
+          `From: ${formatAppLabel(track.appId, lang)} (Windows cannot read Spotify's private queue; manage local/custom items here while Recently Played logs every track)`
+        )
       : effectiveSource === 'local'
-        ? '来自：模式 C 本地曲库（拖拽排序与碎纸删除会真实改变下一首顺序）'
-        : '来自：示例预览（可添加本地曲库歌曲或体验 Shredder 碎纸移除）';
+        ? tr(
+            '來自：模式 C 本機曲庫（拖曳排序與移除會實際改變下一首順序）',
+            '来自：模式 C 本地曲库（拖拽排序与碎纸删除会真实改变下一首顺序）',
+            'From: Mode C Local Library (reordering & removing updates playback order)'
+          )
+        : tr(
+            '來自：範例預覽（可加入本機歌曲或體驗拖曳移除）',
+            '来自：示例预览（可添加本地曲库歌曲或体验 Shredder 碎纸移除）',
+            'From: Demo Preview (drag to reorder or shred to remove)'
+          );
 
   return (
     <AnimatePresence>
@@ -103,8 +117,8 @@ export default function QueueDrawer({
             <div className="flex items-center justify-between border-b border-white/10 px-5 pt-3.5">
               <div className="flex items-center gap-5">
                 {[
-                  { id: 'queue', label: '队列' },
-                  { id: 'recent', label: '最近播放' },
+                  { id: 'queue', label: tr('佇列', '队列', 'Queue') },
+                  { id: 'recent', label: tr('最近播放', '最近播放', 'Recent') },
                 ].map((tab) => {
                   const selected = activeTab === tab.id;
                   return (
@@ -140,7 +154,9 @@ export default function QueueDrawer({
               <div className="flex flex-1 flex-col overflow-hidden">
                 {/* Now Playing Hero Row (matches user Spotify screenshot green-accented title) */}
                 <div className="px-5 pb-3 pt-4">
-                  <div className="mb-2 text-[11px] font-semibold tracking-wide text-white/65">现正播放</div>
+                  <div className="mb-2 text-[11px] font-semibold tracking-wide text-white/65">
+                    {tr('現正播放', '现正播放', 'Now Playing')}
+                  </div>
                   <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-2.5">
                     <img
                       src={track.artwork}
@@ -159,13 +175,13 @@ export default function QueueDrawer({
                 {/* Up Next Header */}
                 <div className="flex items-center justify-between gap-2 border-t border-white/5 px-5 py-2.5">
                   <div className="text-[11px] font-semibold tracking-wide text-white/75">
-                    下一首播放（{queueItems.length}）
+                    {tr(`下一首播放（${queueItems.length}）`, `下一首播放（${queueItems.length}）`, `Up Next (${queueItems.length})`)}
                   </div>
                   <div className="flex items-center gap-1.5">
                     <button
                       type="button"
                       onClick={() => setUseShredder((v) => !v)}
-                      title="切换 Shredder 拖拽碎纸移除 / 普通列表视图"
+                      title={tr('切換拖曳碎紙移除 / 一般清單', '切换 Shredder 拖拽碎纸移除 / 普通列表视图', 'Toggle Shredder / list view')}
                       className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium transition ${
                         useShredder
                           ? 'border-orange-400/50 bg-orange-500/20 text-orange-200'
@@ -173,13 +189,13 @@ export default function QueueDrawer({
                       }`}
                     >
                       <Scissors className="h-2.5 w-2.5" />
-                      <span>{useShredder ? '碎纸模式' : '普通列表'}</span>
+                      <span>{useShredder ? tr('碎紙模式', '碎纸模式', 'Shredder') : tr('一般清單', '普通列表', 'List')}</span>
                     </button>
                     {!isLocal && (
                       <button
                         type="button"
                         onClick={onResetCustomQueue}
-                        title="恢复默认待播列表"
+                        title={tr('還原預設待播清單', '恢复默认待播列表', 'Restore default queue')}
                         className="flex h-6 w-6 items-center justify-center rounded-full bg-white/[0.05] text-white/55 hover:bg-white/15 hover:text-white"
                       >
                         <RotateCcw className="h-3 w-3" />
@@ -195,8 +211,8 @@ export default function QueueDrawer({
                   {queueItems.length === 0 ? (
                     <div className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
                       <ListMusic className="mb-3 h-8 w-8 text-white/25" />
-                      <p className="text-xs font-medium text-white/65">待播队列已清空</p>
-                      <p className="mt-1 text-[11px] text-white/40">可一键载入本地曲库或恢复示例待播</p>
+                      <p className="text-xs font-medium text-white/65">{tr('待播佇列已清空', '待播队列已清空', 'Queue is empty')}</p>
+                      <p className="mt-1 text-[11px] text-white/40">{tr('可一鍵載入本機曲庫或還原範例', '可一键载入本地曲库或恢复示例待播', 'Load local tracks or restore demo items')}</p>
                       <div className="mt-4 flex gap-2">
                         {localTracks.length > 0 && (
                           <button
@@ -204,7 +220,7 @@ export default function QueueDrawer({
                             onClick={onLoadLocalIntoQueue}
                             className="rounded-full bg-emerald-500/25 px-3.5 py-1.5 text-[11px] font-medium text-emerald-200 hover:bg-emerald-500/35"
                           >
-                            载入本地曲库
+                            {tr('載入本機曲庫', '载入本地曲库', 'Load Local')}
                           </button>
                         )}
                         <button
@@ -212,14 +228,17 @@ export default function QueueDrawer({
                           onClick={onResetCustomQueue}
                           className="rounded-full border border-white/15 bg-white/[0.06] px-3.5 py-1.5 text-[11px] font-medium text-white/80 hover:bg-white/12"
                         >
-                          恢复待播示例
+                          {tr('還原範例', '恢复待播示例', 'Restore Demo')}
                         </button>
                       </div>
                     </div>
                   ) : useShredder ? (
                     <div className="flex w-full flex-col items-center pt-1">
                       <div className="mb-1 text-[10px] text-white/40">
-                        上下拖动重排 · <span className="text-orange-300/85">拖入下方橙色碎纸口移除</span>
+                        {tr('上下拖動重排 · ', '上下拖动重排 · ', 'Drag to reorder · ')}
+                        <span className="text-orange-300/85">
+                          {tr('拖入下方碎紙口移除', '拖入下方橙色碎纸口移除', 'Drop into shredder to remove')}
+                        </span>
                       </div>
                       <Shredder
                         items={shredderItems}
@@ -277,7 +296,7 @@ export default function QueueDrawer({
                             <button
                               type="button"
                               onClick={() => onPlayLocalIndex?.(item.localIdx)}
-                              title="立即播放"
+                              title={tr('立即播放', '立即播放', 'Play now')}
                               className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10 text-white/80 opacity-0 transition hover:bg-emerald-500/35 hover:text-white group-hover:opacity-100"
                             >
                               <Play className="h-3 w-3 translate-x-[0.5px] fill-current" />
@@ -286,7 +305,7 @@ export default function QueueDrawer({
                           <button
                             type="button"
                             onClick={() => handleShred(item)}
-                            title="移出队列"
+                            title={tr('移出佇列', '移出队列', 'Remove')}
                             className="flex h-7 w-7 items-center justify-center rounded-full text-white/40 transition hover:bg-rose-500/25 hover:text-rose-200"
                           >
                             <Trash2 className="h-3 w-3" />
@@ -303,7 +322,7 @@ export default function QueueDrawer({
                 <div className="flex items-center justify-between border-b border-white/5 px-5 py-2.5 text-[11px] text-white/60">
                   <span className="flex items-center gap-1.5">
                     <Clock className="h-3 w-3" />
-                    <span>自动记录（{recentHistory.length} 首）</span>
+                    <span>{tr(`自動記錄（${recentHistory.length} 首）`, `自动记录（${recentHistory.length} 首）`, `Auto-saved (${recentHistory.length})`)}</span>
                   </span>
                   {recentHistory.length > 0 && (
                     <button
@@ -311,14 +330,14 @@ export default function QueueDrawer({
                       onClick={onClearHistory}
                       className="rounded-full bg-white/[0.06] px-2.5 py-0.5 text-[10px] text-white/60 hover:bg-white/15 hover:text-white"
                     >
-                      清空
+                      {tr('清空', '清空', 'Clear')}
                     </button>
                   )}
                 </div>
                 <div className="luma-scroll flex-1 space-y-1.5 overflow-y-auto px-4 py-3">
                   {recentHistory.length === 0 ? (
                     <p className="py-16 text-center text-xs text-white/45">
-                      播放任意歌曲后，这里会自动记录你的听歌足迹
+                      {tr('播放任意歌曲後，這裡會自動記錄聽歌歷史', '播放任意歌曲后，这里会自动记录你的听歌足迹', 'Played tracks appear here automatically')}
                     </p>
                   ) : (
                     recentHistory.map((item) => (

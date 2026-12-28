@@ -15,12 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { formatTime } from '../../utils/formatTime.js';
-
-const CLIP_SCENES = [
-  { id: 'immersive', label: '沉浸式歌词', badge: '推荐' },
-  { id: 'minimal', label: '极简封面', badge: null },
-  { id: 'mirrored', label: '展开氛围', badge: null },
-];
+import { useI18n } from '../../i18n/I18nContext.jsx';
 
 const MAX_CLIP_MS = 60_000;
 
@@ -35,12 +30,18 @@ export default function LyricsDrawer({
   onSeek,
   isPlaying = false,
   onTogglePlay,
-  clipFormatLabel = 'MP4 High',
+  clipFormatLabel = 'MP4',
   isExporting = false,
   onStartClipExport,
   onOpenExportsFolder,
   onClose,
 }) {
+  const { tr } = useI18n();
+  const clipScenes = [
+    { id: 'immersive', label: tr('沉浸歌詞', '沉浸式歌词', 'Lyrics'), badge: tr('推薦', '推荐', 'Best') },
+    { id: 'minimal', label: tr('極簡封面', '极简封面', 'Cover'), badge: null },
+    { id: 'mirrored', label: tr('展開背景', '展开氛围', 'Backdrop'), badge: null },
+  ];
   const activeRef = useRef(null);
   const [pasteMode, setPasteMode] = useState(false);
   const [clipMode, setClipMode] = useState(false);
@@ -145,7 +146,7 @@ export default function LyricsDrawer({
     const endMs = afterEnd ? afterEnd.timeMs : lyrics.lines[nextHi].timeMs + 3800;
 
     if (endMs - startMs > MAX_CLIP_MS) {
-      setClipHint('单段短片最长 60 秒，请缩窄起止句范围');
+      setClipHint(tr('單段短片最長 60 秒，請縮窄範圍', '单段短片最长 60 秒，请缩窄起止句范围', 'Max clip length is 60s'));
       return;
     }
     setClipStartIdx(nextLo);
@@ -202,22 +203,22 @@ export default function LyricsDrawer({
             {/* Header */}
             <div className="flex items-center justify-between gap-2 border-b border-white/10 px-5 py-3.5">
               <div className="min-w-0">
-                <h2 className="truncate text-sm font-semibold text-white">同步歌词</h2>
+                <h2 className="truncate text-sm font-semibold text-white">{tr('同步歌詞', '同步歌词', 'Synced Lyrics')}</h2>
                 <p className="truncate text-[11px] text-white/50">
                   {track.title} ·{' '}
                   {lyrics.source === 'local-lrc'
-                    ? '本地 .lrc'
+                    ? tr('本機 .lrc', '本地 .lrc', 'Local .lrc')
                     : lyrics.source === 'kugou'
-                      ? '酷狗在线库'
+                      ? tr('酷狗線上庫', '酷狗在线库', 'Kugou')
                       : lyrics.source === 'netease'
-                        ? '网易云在线库'
+                        ? tr('網易雲線上庫', '网易云在线库', 'NetEase')
                         : lyrics.source === 'lrclib'
-                          ? 'LRCLIB 在线库'
+                          ? 'LRCLIB'
                           : lyrics.source === 'embedded'
-                            ? '示例内置'
+                            ? tr('範例內建', '示例内置', 'Built-in Demo')
                             : lyrics.source === 'custom'
-                              ? '自定义导入'
-                              : '待匹配'}
+                              ? tr('自訂匯入', '自定义导入', 'Custom')
+                              : tr('待配對', '待匹配', 'Pending')}
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
@@ -234,7 +235,7 @@ export default function LyricsDrawer({
                         return next;
                       });
                     }}
-                    title="像苹果笔记一样选定歌词并录制导出同款短片"
+                    title={tr('選取歌詞並錄製匯出短片', '像苹果笔记一样选定歌词并录制导出同款短片', 'Select lyric lines to record & export a clip')}
                     className={`flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-[11px] font-medium transition ${
                       clipMode
                         ? 'border-amber-300/70 bg-amber-500/25 text-amber-100'
@@ -242,13 +243,13 @@ export default function LyricsDrawer({
                     }`}
                   >
                     <Clapperboard className="h-3.5 w-3.5" />
-                    <span>{clipMode ? '退出选词' : '导出短片'}</span>
+                    <span>{clipMode ? tr('退出選詞', '退出选词', 'Cancel') : tr('匯出短片', '导出短片', 'Export Clip')}</span>
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={() => onOpenExportsFolder?.()}
-                  title="打开 exports 文件夹定位导出的 MP4 短片"
+                  title={tr('開啟 exports 資料夾', '打开 exports 文件夹定位导出的 MP4 短片', 'Open exports folder')}
                   className="flex h-8 w-8 items-center justify-center rounded-full text-white/65 transition hover:bg-white/10 hover:text-white"
                 >
                   <FolderOpen className="h-3.5 w-3.5" />
@@ -259,7 +260,7 @@ export default function LyricsDrawer({
                     setClipMode(false);
                     setPasteMode((v) => !v);
                   }}
-                  title="导入 / 粘贴 .lrc 歌词"
+                  title={tr('匯入 / 貼上 .lrc 歌詞', '导入 / 粘贴 .lrc 歌词', 'Import / paste .lrc')}
                   className="flex h-8 w-8 items-center justify-center rounded-full text-white/65 transition hover:bg-white/10 hover:text-white"
                 >
                   <Upload className="h-3.5 w-3.5" />
@@ -267,7 +268,7 @@ export default function LyricsDrawer({
                 <button
                   type="button"
                   onClick={lyrics.refreshLyrics}
-                  title="重新联网抓取歌词"
+                  title={tr('重新連網抓取歌詞', '重新联网抓取歌词', 'Refresh lyrics')}
                   className="flex h-8 w-8 items-center justify-center rounded-full text-white/65 transition hover:bg-white/10 hover:text-white"
                 >
                   <RefreshCw className={`h-3.5 w-3.5 ${lyrics.loading ? 'animate-spin' : ''}`} />
@@ -285,17 +286,19 @@ export default function LyricsDrawer({
             {/* Secondary Bar: Clip Guide + Auto-Seek toggle OR Timing Offset */}
             {clipMode && !pasteMode ? (
               <div className="flex items-center justify-between gap-2 border-b border-amber-300/15 bg-amber-500/[0.07] px-5 py-2 text-[11px] text-amber-100/90">
-                <span className="truncate">{clipHint || '点选首尾两句歌词（自动跳到该秒试听）'}</span>
+                <span className="truncate">
+                  {clipHint || tr('點選首尾兩句歌詞（自動跳至該秒試聽）', '点选首尾两句歌词（自动跳到该秒试听）', 'Pick start & end lines to record')}
+                </span>
                 <div className="flex shrink-0 items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => updateSetting?.('clipAutoSeekOnSelect', !autoSeek)}
-                    title="开启后，点选歌词会立刻跳到那一秒同步试听"
+                    title={tr('開啟後點選歌詞會跳轉試聽', '开启后，点选歌词会立刻跳到那一秒同步试听', 'Seek on line click')}
                     className={`rounded-full px-2 py-0.5 text-[10px] font-medium transition ${
                       autoSeek ? 'bg-emerald-500/25 text-emerald-200' : 'bg-white/10 text-white/55'
                     }`}
                   >
-                    {autoSeek ? '同步试听' : '仅选词'}
+                    {autoSeek ? tr('同步試聽', '同步试听', 'Auto-Seek') : tr('僅選詞', '仅选词', 'Select Only')}
                   </button>
                   {selectedBounds && (
                     <button
@@ -308,14 +311,17 @@ export default function LyricsDrawer({
                       className="flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[10px] text-white/80 hover:bg-white/20"
                     >
                       <RotateCcw className="h-2.5 w-2.5" />
-                      <span>重选</span>
+                      <span>{tr('重選', '重选', 'Reset')}</span>
                     </button>
                   )}
                 </div>
               </div>
             ) : (
               <div className="flex items-center justify-between border-b border-white/5 bg-white/[0.02] px-5 py-2 text-[11px] text-white/60">
-                <span>歌词时间微调：{offsetMs > 0 ? `+${(offsetMs / 1000).toFixed(1)}s` : `${(offsetMs / 1000).toFixed(1)}s`}</span>
+                <span>
+                  {tr('歌詞時間微調：', '歌词时间微调：', 'Timing Offset: ')}
+                  {offsetMs > 0 ? `+${(offsetMs / 1000).toFixed(1)}s` : `${(offsetMs / 1000).toFixed(1)}s`}
+                </span>
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
@@ -329,7 +335,7 @@ export default function LyricsDrawer({
                     onClick={() => onChangeOffset(0)}
                     className="rounded-md bg-white/10 px-2 py-0.5 text-white/80 hover:bg-white/20"
                   >
-                    归零
+                    {tr('歸零', '归零', 'Reset')}
                   </button>
                   <button
                     type="button"
@@ -346,12 +352,14 @@ export default function LyricsDrawer({
             {pasteMode ? (
               <div className="flex flex-1 flex-col gap-3 p-5">
                 <p className="text-xs text-white/60">
-                  粘贴带时间戳的 LRC 文本（如 <code className="text-white/90">[00:12.50] 某一句歌词</code>），保存后会自动绑定当前歌曲并同步到沉浸式模式。
+                  {tr('貼上含時間戳記的 LRC 內容（如 ', '粘贴带时间戳的 LRC 文本（如 ', 'Paste timestamped LRC text (e.g. ')}
+                  <code className="text-white/90">[00:12.50] lyric line</code>
+                  {tr('），儲存後自動綁定目前歌曲。', '），保存后会自动绑定当前歌曲并同步到沉浸式模式。', ') to bind to this track.')}
                 </p>
                 <textarea
                   value={lrcInput}
                   onChange={(e) => setLrcInput(e.target.value)}
-                  placeholder="[00:00.00] 第一句歌词&#10;[00:04.20] 第二句歌词"
+                  placeholder={tr('[00:00.00] 第一句歌詞\n[00:04.20] 第二句歌詞', '[00:00.00] 第一句歌词\n[00:04.20] 第二句歌词', '[00:00.00] First line\n[00:04.20] Second line')}
                   className="luma-scroll flex-1 resize-none rounded-2xl border border-white/15 bg-black/40 p-3 text-xs leading-relaxed text-white placeholder-white/30 outline-none focus:border-indigo-400/60"
                 />
                 {pasteError && <p className="text-xs text-rose-400">{pasteError}</p>}
@@ -361,26 +369,34 @@ export default function LyricsDrawer({
                     onClick={() => setPasteMode(false)}
                     className="rounded-full bg-white/10 px-4 py-1.5 text-xs text-white/80 hover:bg-white/20"
                   >
-                    取消
+                    {tr('取消', '取消', 'Cancel')}
                   </button>
                   <button
                     type="button"
                     onClick={handleSavePaste}
                     className="rounded-full bg-indigo-500 px-4 py-1.5 text-xs font-semibold text-white hover:bg-indigo-400"
                   >
-                    应用歌词
+                    {tr('套用歌詞', '应用歌词', 'Apply')}
                   </button>
                 </div>
               </div>
             ) : (
               <div className={`luma-scroll flex-1 overflow-y-auto px-5 ${clipMode ? 'space-y-0 py-5' : 'space-y-3 py-10'}`}>
                 {lyrics.loading ? (
-                  <p className="py-16 text-center text-sm text-white/50">正在自动匹配同步歌词…</p>
+                  <p className="py-16 text-center text-sm text-white/50">
+                    {tr('正在自動配對同步歌詞…', '正在自动匹配同步歌词…', 'Matching synced lyrics…')}
+                  </p>
                 ) : lyrics.lines.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-16 text-center">
-                    <p className="text-sm font-medium text-white/65">暂未找到这首歌的歌词</p>
+                    <p className="text-sm font-medium text-white/65">
+                      {tr('暫未找到這首歌的歌詞', '暂未找到这首歌的歌词', 'No lyrics found for this track')}
+                    </p>
                     <p className="mt-2 max-w-[260px] text-xs leading-relaxed text-white/40">
-                      你可以点右上角上传按钮粘贴 .lrc 歌词，或者将同名 .lrc 放进 assets/local-music/ 文件夹。
+                      {tr(
+                        '可點右上角上傳按鈕貼上 .lrc，或將同名 .lrc 放入 assets/local-music/。',
+                        '你可以点右上角上传按钮粘贴 .lrc 歌词，或者将同名 .lrc 放进 assets/local-music/ 文件夹。',
+                        'Paste an .lrc via the upload button or place a matching .lrc inside assets/local-music/.'
+                      )}
                     </p>
                   </div>
                 ) : clipMode ? (
@@ -464,14 +480,18 @@ export default function LyricsDrawer({
                 <div className="flex items-center justify-between gap-2 text-[11px]">
                   {selectedBounds ? (
                     <span className="truncate font-medium text-white/90">
-                      已选 <strong className="text-amber-200">{selectedBounds.count}</strong> 句 ·{' '}
-                      <span className="tabular-nums text-white/75">{selectedBounds.durationSec.toFixed(1)} 秒</span>
+                      {tr('已選 ', '已选 ', 'Selected ')}
+                      <strong className="text-amber-200">{selectedBounds.count}</strong>
+                      {tr(' 句 · ', ' 句 · ', ' lines · ')}
+                      <span className="tabular-nums text-white/75">{selectedBounds.durationSec.toFixed(1)}s</span>
                       <span className="ml-1 font-mono text-[10px] text-white/45">
                         {formatTime(selectedBounds.startMs)}→{formatTime(selectedBounds.endMs)}
                       </span>
                     </span>
                   ) : (
-                    <span className="text-white/50">请点击上方歌词选择起止段落</span>
+                    <span className="text-white/50">
+                      {tr('請點選上方歌詞選擇起訖段落', '请点击上方歌词选择起止段落', 'Select start & end lines above')}
+                    </span>
                   )}
                   <span className="shrink-0 rounded-md bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-white/75">
                     {clipFormatLabel} · {clipFps}fps
@@ -487,7 +507,11 @@ export default function LyricsDrawer({
                   >
                     <SlidersHorizontal className="h-3 w-3" />
                     <span>
-                      导出参数（淡入 {clipFadeInSec.toFixed(1)}s / 淡出 {clipFadeOutSec.toFixed(1)}s）
+                      {tr(
+                        `匯出參數（淡入 ${clipFadeInSec.toFixed(1)}s / 淡出 ${clipFadeOutSec.toFixed(1)}s）`,
+                        `导出参数（淡入 ${clipFadeInSec.toFixed(1)}s / 淡出 ${clipFadeOutSec.toFixed(1)}s）`,
+                        `Options (Fade ${clipFadeInSec.toFixed(1)}s / ${clipFadeOutSec.toFixed(1)}s)`
+                      )}
                     </span>
                     {exportParamsOpen ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
                   </button>
@@ -497,7 +521,7 @@ export default function LyricsDrawer({
                     className="flex shrink-0 items-center gap-1 rounded-full bg-white/[0.06] px-2.5 py-1 font-medium text-white/75 transition hover:bg-white/15 hover:text-white"
                   >
                     <FolderOpen className="h-3 w-3" />
-                    <span>定位文件</span>
+                    <span>{tr('定位檔案', '定位文件', 'Open Folder')}</span>
                   </button>
                 </div>
 
@@ -514,7 +538,7 @@ export default function LyricsDrawer({
                         <div className="grid grid-cols-2 gap-3">
                           <div>
                             <div className="mb-1 flex justify-between text-white/60">
-                              <span>开场淡入</span>
+                              <span>{tr('開場淡入', '开场淡入', 'Fade In')}</span>
                               <span className="tabular-nums text-white/90">{clipFadeInSec.toFixed(1)}s</span>
                             </div>
                             <input
@@ -529,7 +553,7 @@ export default function LyricsDrawer({
                           </div>
                           <div>
                             <div className="mb-1 flex justify-between text-white/60">
-                              <span>结尾淡出</span>
+                              <span>{tr('結尾淡出', '结尾淡出', 'Fade Out')}</span>
                               <span className="tabular-nums text-white/90">{clipFadeOutSec.toFixed(1)}s</span>
                             </div>
                             <input
@@ -547,7 +571,7 @@ export default function LyricsDrawer({
                         <div className="grid grid-cols-2 gap-3">
                           <div>
                             <div className="mb-1 flex justify-between text-white/60">
-                              <span>开头缓冲</span>
+                              <span>{tr('開頭緩衝', '开头缓冲', 'Lead-in')}</span>
                               <span className="tabular-nums text-white/90">{clipPadStartSec.toFixed(1)}s</span>
                             </div>
                             <input
@@ -562,7 +586,7 @@ export default function LyricsDrawer({
                           </div>
                           <div>
                             <div className="mb-1 flex justify-between text-white/60">
-                              <span>结尾留白</span>
+                              <span>{tr('結尾留白', '结尾留白', 'Tail Pad')}</span>
                               <span className="tabular-nums text-white/90">{clipPadEndSec.toFixed(1)}s</span>
                             </div>
                             <input
@@ -580,8 +604,8 @@ export default function LyricsDrawer({
                         <div className="space-y-1.5 pt-0.5">
                           <div className="grid grid-cols-3 gap-1">
                             {[
-                              { id: 'mp4', label: 'MP4 通用' },
-                              { id: 'mov', label: 'MOV 母带' },
+                              { id: 'mp4', label: tr('MP4 通用', 'MP4 通用', 'MP4') },
+                              { id: 'mov', label: tr('MOV 無損', 'MOV 母带', 'MOV PCM') },
                               { id: 'webm', label: 'WebM VP9' },
                             ].map((fmt) => (
                               <button
@@ -628,15 +652,19 @@ export default function LyricsDrawer({
                                   : 'border-white/10 bg-white/[0.03] text-white/60 hover:bg-white/[0.08]'
                               }`}
                             >
-                              采集 {mb}M
+                              {tr(`採集 ${mb}M`, `采集 ${mb}M`, `${mb} Mbps`)}
                             </button>
                           ))}
                         </div>
 
                         <div className="flex items-center justify-between rounded-xl border border-white/10 bg-black/25 px-2.5 py-1.5">
                           <div>
-                            <div className="font-medium text-white/85">响度补足与低频保真</div>
-                            <div className="text-[9px] text-white/45">线性提亮至饱满音量（不改低音曲线、防破音）</div>
+                            <div className="font-medium text-white/85">
+                              {tr('響度補足與低頻保真', '响度补足与低频保真', 'Loudness Normalize')}
+                            </div>
+                            <div className="text-[9px] text-white/45">
+                              {tr('線性增益補償（不改低音曲線、防破音）', '线性提亮至饱满音量（不改低音曲线、防破音）', 'Linear flat-EQ boost with peak limiter')}
+                            </div>
                           </div>
                           <button
                             type="button"
@@ -656,16 +684,20 @@ export default function LyricsDrawer({
                         </div>
 
                         <div className="text-[9px] leading-relaxed text-white/45">
-                          默认绕过浏览器降噪与低切：本地歌直切原文件；Spotify/浏览器走 Windows WASAPI 32-bit 浮点直录，经 FFmpeg 封装为全平台兼容 MP4（H.264 + AAC 320k）或无损 MOV（PCM 24-bit）
+                          {tr(
+                            '本機曲庫直接裁切原音檔；Spotify/瀏覽器改走 Windows WASAPI 32-bit 浮點直錄，經 FFmpeg 封裝為 MP4（H.264 + AAC 320k）或無損 MOV（PCM 24-bit）。',
+                            '默认绕过浏览器降噪与低切：本地歌直切原文件；Spotify/浏览器走 Windows WASAPI 32-bit 浮点直录，经 FFmpeg 封装为全平台兼容 MP4（H.264 + AAC 320k）或无损 MOV（PCM 24-bit）。',
+                            'Local tracks slice source files directly; external apps use Win32 WASAPI 32-bit float capture muxed by FFmpeg to MP4 (H.264 + AAC 320k) or MOV (PCM 24-bit).'
+                          )}
                         </div>
                       </div>
                     </motion.div>
                   )}
                 </AnimatePresence>
 
-                {/* Scene Picker (3 Views, defaults to 沉浸式歌词) */}
+                {/* Scene Picker (3 Views, defaults to 沉浸歌词) */}
                 <div className="grid grid-cols-3 gap-1.5">
-                  {CLIP_SCENES.map((scene) => {
+                  {clipScenes.map((scene) => {
                     const active = clipViewMode === scene.id;
                     return (
                       <button
@@ -694,7 +726,7 @@ export default function LyricsDrawer({
                   <button
                     type="button"
                     onClick={() => setIncludeAudio((v) => !v)}
-                    title={includeAudio ? '导出短片包含 48kHz 立体声歌曲声音' : '导出静音纯净画面'}
+                    title={includeAudio ? tr('包含 48kHz 立體聲原聲', '导出短片包含 48kHz 立体声歌曲声音', 'Include 48kHz stereo audio') : tr('靜音畫面', '导出静音纯净画面', 'Mute audio')}
                     className={`flex h-10 shrink-0 items-center gap-1 rounded-full border px-2.5 text-[11px] font-medium transition ${
                       includeAudio
                         ? 'border-emerald-400/50 bg-emerald-500/15 text-emerald-200'
@@ -702,18 +734,18 @@ export default function LyricsDrawer({
                     }`}
                   >
                     {includeAudio ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
-                    <span>{includeAudio ? '原声' : '静音'}</span>
+                    <span>{includeAudio ? tr('原聲', '原声', 'Audio') : tr('靜音', '静音', 'Muted')}</span>
                   </button>
 
                   <button
                     type="button"
                     disabled={!selectedBounds}
                     onClick={handleAuditionSelection}
-                    title="从所选开头句立即跳过去试听"
+                    title={tr('跳至所選開頭試聽', '从所选开头句立即跳过去试听', 'Preview from selection start')}
                     className="flex h-10 shrink-0 items-center gap-1 rounded-full border border-white/15 bg-white/[0.07] px-3 text-[11px] font-medium text-white/85 transition hover:bg-white/15 disabled:opacity-40"
                   >
                     <Play className="h-3 w-3 fill-current" />
-                    <span>试听</span>
+                    <span>{tr('試聽', '试听', 'Preview')}</span>
                   </button>
 
                   <button
@@ -723,7 +755,7 @@ export default function LyricsDrawer({
                     className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-amber-400 to-indigo-500 text-xs font-semibold text-white shadow-lg transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <Clapperboard className="h-3.5 w-3.5" />
-                    <span>{isExporting ? '录制/封装中…' : '录制并导出'}</span>
+                    <span>{isExporting ? tr('錄製/封裝中…', '录制/封装中…', 'Recording…') : tr('錄製並匯出', '录制并导出', 'Record & Export')}</span>
                   </button>
                 </div>
               </div>
