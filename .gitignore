@@ -1,0 +1,33 @@
+# Dependencies & Build Outputs
+node_modules/
+web/node_modules/
+dist/
+web/dist/
+release/
+
+# Local Binaries, Exports, Logs & Runtime State
+*.exe
+*.msi
+exports/
+logs/
+*.log
+server/cache/*.json
+!server/cache/.gitkeep
+desktop/window-state.json
+
+# Personal Media, Drafts & Legacy Assets (kept local, never pushed)
+*.MP4
+*.mp4
+*.webm
+*.docx
+assets/local-music/*
+!assets/local-music/README.md
+assets/reference/
+assets/branding/pg-icon*
+assets/branding/*-raw.png
+web/public/pg-icon.png
+scripts/make-pg-icon.py
+
+# OS Junk
+.DS_Store
+Thumbs.db

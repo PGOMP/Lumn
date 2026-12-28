@@ -1,0 +1,322 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --accent-primary: #3b5bff;
+  --accent-secondary: #8b5cf6;
+  --accent-glow: rgba(68, 92, 255, 0.72);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: #020205;
+  overflow: hidden;
+  user-select: none;
+}
+
+/* Frame-0 transparency for Electron rounded mini widget & floating desktop lyrics */
+html[data-transparent='true'],
+html[data-transparent='true'] body,
+html[data-transparent='true'] #root {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+/* Custom subtle scrollbars for drawers */
+.luma-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+.luma-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.luma-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 9999px;
+}
+.luma-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+@keyframes shinySweep {
+  0% {
+    background-position: 180% center;
+  }
+  100% {
+    background-position: -80% center;
+  }
+}
+
+@keyframes starOrbit {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ambientBreathe {
+  0%,
+  100% {
+    opacity: 0.78;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes edgeFlowSpin {
+  0% {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  100% {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes edgeWaveSlideX {
+  0% {
+    transform: translateX(-35%);
+  }
+  50% {
+    transform: translateX(35%);
+  }
+  100% {
+    transform: translateX(-35%);
+  }
+}
+
+@keyframes edgeWaveSlideY {
+  0% {
+    transform: translateY(-35%);
+  }
+  50% {
+    transform: translateY(35%);
+  }
+  100% {
+    transform: translateY(-35%);
+  }
+}
+
+/* Edge strobe crest flash traveling along top/bottom rims */
+@keyframes edgeStrobePulse {
+  0%,
+  100% {
+    opacity: 0.12;
+    transform: scaleX(0.75);
+  }
+  18% {
+    opacity: 0.95;
+    transform: scaleX(1.08);
+  }
+  32% {
+    opacity: 0.25;
+    transform: scaleX(0.9);
+  }
+  64% {
+    opacity: 0.72;
+    transform: scaleX(1.16);
+  }
+}
+
+/* Smoothly interpolatable custom properties so dynamic chorus swells NEVER snap/twitch */
+@property --wave-amp {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 3px;
+}
+
+@property --wave-rot {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 1deg;
+}
+
+@property --wave-scale {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0.015;
+}
+
+@property --shake-amp {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 2px;
+}
+
+/* Primary per-character swag cadence wave: snappy lift -> buoyant crest hang -> weighted drop */
+@keyframes lyricWaveChar {
+  0%,
+  100% {
+    transform: translate3d(0, calc(var(--wave-amp, 4px) * 0.28), 0) rotate(calc(var(--wave-rot, 1.5deg) * -0.4));
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  22% {
+    transform: translate3d(0, calc(var(--wave-amp, 4px) * -1.12), 0) rotate(calc(var(--wave-rot, 1.5deg) * 0.95)) scale(calc(1 + var(--wave-scale, 0.025) * 1.15));
+    animation-timing-function: cubic-bezier(0.42, 0, 0.58, 1);
+  }
+  44% {
+    transform: translate3d(0, calc(var(--wave-amp, 4px) * -0.78), 0) rotate(calc(var(--wave-rot, 1.5deg) * 0.35)) scale(calc(1 + var(--wave-scale, 0.025) * 0.55));
+    animation-timing-function: cubic-bezier(0.32, 0, 0.67, 0);
+  }
+  74% {
+    transform: translate3d(0, calc(var(--wave-amp, 4px) * 0.82), 0) rotate(calc(var(--wave-rot, 1.5deg) * -0.85)) scale(calc(1 - var(--wave-scale, 0.015)));
+    animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+  }
+}
+
+/* Continuous ambient lyric micro-shake variants (fully scaled by --shake-amp / --shake-rot / --shake-skew) */
+@keyframes lyricFloatJitter {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  20% {
+    transform: translate3d(calc(var(--shake-amp, 1.5px) * 0.8), calc(var(--shake-amp, 1.5px) * -1), 0) rotate(var(--shake-rot, 0.25deg));
+  }
+  42% {
+    transform: translate3d(calc(var(--shake-amp, 1.5px) * -0.95), calc(var(--shake-amp, 1.5px) * 0.55), 0) rotate(calc(var(--shake-rot, 0.25deg) * -0.9));
+  }
+  65% {
+    transform: translate3d(calc(var(--shake-amp, 1.5px) * 0.7), calc(var(--shake-amp, 1.5px) * 0.9), 0) rotate(calc(var(--shake-rot, 0.25deg) * 0.72));
+  }
+  84% {
+    transform: translate3d(calc(var(--shake-amp, 1.5px) * -0.55), calc(var(--shake-amp, 1.5px) * -0.75), 0) rotate(calc(var(--shake-rot, 0.25deg) * -0.82));
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+
+@keyframes lyricGlitchJitter {
+  0%,
+  82%,
+  100% {
+    transform: translate3d(0, 0, 0) skewX(0deg);
+    text-shadow:
+      0 2px 18px rgba(255, 255, 255, 0.18),
+      0 0 46px var(--accent-glow),
+      0 12px 38px rgba(0, 0, 0, 0.88);
+  }
+  84% {
+    transform: translate3d(calc(var(--shake-amp, 3px) * -1), calc(var(--shake-amp, 3px) * 0.33), 0) skewX(calc(var(--shake-skew, 2deg) * -1));
+    text-shadow:
+      calc(var(--shake-amp, 3px) * -1) 0 0 rgba(56, 208, 255, 0.85),
+      var(--shake-amp, 3px) 0 0 rgba(255, 68, 138, 0.85),
+      0 0 44px var(--accent-glow);
+  }
+  87% {
+    transform: translate3d(var(--shake-amp, 3px), calc(var(--shake-amp, 3px) * -0.33), 0) skewX(calc(var(--shake-skew, 2deg) * 0.75));
+    text-shadow:
+      calc(var(--shake-amp, 3px) * 0.65) 0 0 rgba(255, 255, 255, 0.9),
+      calc(var(--shake-amp, 3px) * -0.65) 0 0 var(--accent-primary),
+      0 0 54px var(--accent-glow);
+  }
+  91% {
+    transform: translate3d(calc(var(--shake-amp, 3px) * -0.5), 0, 0) skewX(0deg);
+  }
+}
+
+@keyframes lyricBeatShake {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  25% {
+    transform: translate3d(calc(var(--shake-amp, 2px) * -1), calc(var(--shake-amp, 2px) * 0.6), 0) scale(calc(1 + var(--shake-scale-delta, 0.012)));
+  }
+  50% {
+    transform: translate3d(var(--shake-amp, 2px), calc(var(--shake-amp, 2px) * -0.5), 0) scale(calc(1 - var(--shake-scale-delta, 0.012) * 0.35));
+  }
+  75% {
+    transform: translate3d(calc(var(--shake-amp, 2px) * -0.5), calc(var(--shake-amp, 2px) * -0.7), 0) scale(calc(1 + var(--shake-scale-delta, 0.012) * 0.65));
+  }
+}
+
+@keyframes lyricChangeFlash {
+  0% {
+    opacity: 0.72;
+    transform: translate(-50%, -50%) scale(0.75);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.45);
+  }
+}
+
+@keyframes ambientWaveDrift {
+  0% {
+    transform: scale(1.06) translate3d(-1.2%, -0.8%, 0);
+  }
+  50% {
+    transform: scale(1.11) translate3d(1.2%, 0.8%, 0);
+  }
+  100% {
+    transform: scale(1.06) translate3d(-1.2%, -0.8%, 0);
+  }
+}
+
+/* Refined editorial cinematic lyric halo */
+.lyric-hero-glow {
+  text-shadow:
+    0 2px 18px rgba(255, 255, 255, 0.18),
+    0 0 46px var(--accent-glow),
+    0 12px 38px rgba(0, 0, 0, 0.85);
+}
+
+/* Clean glass surface */
+.glass-pill {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.045) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow:
+    0 8px 28px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.glass-pill:hover {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.17) 0%, rgba(255, 255, 255, 0.075) 100%);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.glass-panel {
+  background: rgba(9, 10, 18, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  box-shadow:
+    0 24px 80px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+/* Custom sleek range slider */
+input[type='range'].luma-range {
+  -webkit-appearance: none;
+  appearance: none;
+  background: rgba(255, 255, 255, 0.14);
+  height: 4px;
+  border-radius: 9999px;
+  outline: none;
+}
+
+input[type='range'].luma-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background: #ffffff;
+  box-shadow: 0 0 12px var(--accent-glow);
+  cursor: pointer;
+}

@@ -1,0 +1,77 @@
+{
+  "name": "lumn",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "author": "PGOMP",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/PGOMP/Lumn.git"
+  },
+  "description": "Lumn — 多模式氛围音乐播放器与沉浸式歌词舞台（支持 Windows 后台探测、本地播放与平台直连接口预留）",
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "app": "node scripts/start-app.mjs",
+    "app:build": "node scripts/start-app.mjs --build",
+    "build:installer": "npm --prefix web run build && npx electron-builder --win nsis",
+    "build:portable": "npm --prefix web run build && npx electron-builder --win portable",
+    "build:exe": "npm --prefix web run build && npx electron-builder --win nsis",
+    "dev": "node scripts/dev-runner.mjs",
+    "server": "node server/index.mjs",
+    "web:dev": "npm --prefix web run dev",
+    "web:build": "npm --prefix web run build",
+    "web:install": "npm --prefix web install"
+  },
+  "build": {
+    "appId": "com.pgomp.lumn",
+    "productName": "Lumn",
+    "asar": false,
+    "npmRebuild": false,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "desktop/**/*",
+      "server/**/*",
+      "scripts/smtc-bridge.ps1",
+      "assets/branding/lumn-icon.ico",
+      "assets/branding/lumn-icon.png",
+      "web/dist/**/*",
+      "package.json",
+      "!server/cache/*.json",
+      "!desktop/window-state.json"
+    ],
+    "win": {
+      "icon": "assets/branding/lumn-icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signAndEditExecutable": true
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Lumn",
+      "installerIcon": "assets/branding/lumn-icon.ico",
+      "uninstallerIcon": "assets/branding/lumn-icon.ico",
+      "installerHeaderIcon": "assets/branding/lumn-icon.ico",
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "Lumn-Setup-${version}.exe"
+    },
+    "portable": {
+      "artifactName": "Lumn-${version}-Portable.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}
