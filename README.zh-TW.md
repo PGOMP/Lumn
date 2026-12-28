@@ -41,8 +41,6 @@
 
 ## 安裝指引
 
-> 體驗與一般 Windows 軟體 / Steam 安裝模式一致：自動建立獨立的 `Lumn` 資料夾，不會將程式檔案散落在磁碟根目錄。
-
 1. **下載安裝檔**  
    前往 [Releases](https://github.com/PGOMP/Lumn/releases/latest) 下載 **`Lumn-Setup-1.0.2.exe`**。
 2. **執行安裝精靈**  

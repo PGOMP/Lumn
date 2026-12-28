@@ -41,8 +41,6 @@
 
 ## Installation
 
-> Works like standard Windows desktop software and Steam installations: all program files are neatly packaged inside a dedicated `Lumn` folder rather than dumped into the root of a drive.
-
 1. **Download the installer**  
    Go to [Releases](https://github.com/PGOMP/Lumn/releases/latest) and download **`Lumn-Setup-1.0.2.exe`**.
 2. **Launch the setup wizard**  
